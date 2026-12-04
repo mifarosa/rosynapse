@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "RoSynapse",
+    "slug": "rosynapse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B090C",
+    "primaryColor": "#FF3E8A",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.rosynapse.game"
+    },
+    "android": {
+      "package": "com.rosynapse.game",
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
+    ]
+  }
+}
