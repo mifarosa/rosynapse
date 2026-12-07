@@ -2,7 +2,7 @@
 
 Tek dokunuşlu zincirleme reaksiyon bulmaca oyunu. React Native, Expo SDK 58 ve TypeScript ile yazıldı. iOS ve Android'de, yalnızca dikey modda çalışır.
 
-Projede hiçbir harici görsel, font veya ses dosyası yoktur:
+Oyun içinde hiçbir harici görsel, font veya ses dosyası kullanılmaz (yalnızca mağaza için gereken uygulama ikonu ve açılış görseli `assets/` altındadır):
 
 - **Grafikler:** `View`, `Animated` ve `react-native-svg` ile çizilir.
 - **Titreşimler:** `expo-haptics` ile verilir.
@@ -19,6 +19,38 @@ npx expo start
 ```
 
 Expo Go uygulamasıyla QR kodunu okutun ya da emülatör/simülatör için `a` / `i` tuşuna basın.
+
+## TestFlight'a yükleme
+
+Derleme Expo'nun bulut sunucularında (EAS) yapılır, Mac gerekmez. Gerekenler:
+
+- Apple Developer Program üyeliği.
+- Ücretsiz bir Expo hesabı: https://expo.dev/signup
+
+1. EAS komut satırı aracını kur ve giriş yap:
+   ```bash
+   npm install -g eas-cli
+   ```
+   ```bash
+   eas login
+   ```
+2. Projeyi Expo hesabına bağla. Bu komut `app.json` dosyasına `projectId` ekler; değişikliği commit'le:
+   ```bash
+   eas init
+   ```
+3. iOS derlemesini başlat ve bittiğinde otomatik olarak TestFlight'a gönder:
+   ```bash
+   eas build --platform ios --profile production --auto-submit
+   ```
+   İlk seferde Apple ID ile giriş istenir. EAS sertifikaları ve provisioning profilini kendisi oluşturur, App Store Connect'te uygulama kaydı yoksa onu da açar.
+4. Derleme Apple'ın işlemesinden geçince (genelde 10–30 dakika) App Store Connect → TestFlight sekmesinde görünür. Kendini dahili test kullanıcısı olarak ekleyip iPhone'daki TestFlight uygulamasından kur.
+
+Notlar:
+
+- Paket kimliği `com.rosynapse.game`. Apple'da bu kimlik başkasına aitse `app.json` içinde `ios.bundleIdentifier` değerini değiştir (örneğin `com.adin.rosynapse`).
+- Derleme numarası her üretim derlemesinde EAS tarafından otomatik artırılır (`eas.json` → `autoIncrement`).
+- `ios.config.usesNonExemptEncryption: false` ayarı sayesinde ihracat uyumluluğu sorusu sorulmaz.
+- Uygulama ikonu `assets/icon.svg` kaynağından üretildi; `assets/icon.png` alfa kanalı olmayan 1024×1024 bir görseldir.
 
 ## Kurallar
 

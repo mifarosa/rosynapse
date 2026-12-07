@@ -4,15 +4,23 @@
     "slug": "rosynapse",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B090C",
     "primaryColor": "#FF3E8A",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.rosynapse.game"
+      "bundleIdentifier": "com.rosynapse.game",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.rosynapse.game",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/splash-icon.png",
+        "backgroundColor": "#0B090C"
+      },
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
@@ -22,6 +30,15 @@
           "microphonePermission": false,
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B090C"
         }
       ]
     ]
