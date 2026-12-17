@@ -9,7 +9,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
-    "verify-levels": "tsx scripts/verify-levels.ts"
+    "verify-levels": "tsx scripts/verify-levels.ts",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -25,6 +26,7 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
+    "@types/node": "~22.15.0",
     "@types/react": "~19.3.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3"

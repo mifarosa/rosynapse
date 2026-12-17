@@ -69,13 +69,25 @@ Notlar:
 npm run verify-levels
 ```
 
+## Testler
+
+Oyun motorunun ve bölüm verisinin birim testleri Node'un yerleşik test koşucusuyla (`node:test` + `tsx`) çalışır, ek bir test kütüphanesi gerekmez:
+
+```bash
+npm test
+```
+
+Testler `src/**/*.test.ts` dosyalarındadır. Uygulama bu dosyaları içe aktarmadığı için Metro onları pakete eklemez.
+
 ## Klasör yapısı
 
 ```
 App.tsx                     ekran yönetimi, kayıt ve ayar yükleme
 src/types/                  ortak tipler
 src/engine/gameEngine.ts    saf oyun motoru (ışın izleme, dalgalar, çözücü)
+src/engine/*.test.ts        motor birim testleri
 src/data/levels.ts          15 bölüm
+src/data/*.test.ts          bölüm verisi testleri
 src/screens/                HomeScreen, LevelSelectScreen, GameScreen
 src/components/             logo, düğümler, efektler, butonlar, arka plan
 src/utils/sound.ts          bellek içi WAV üretimi + expo-audio
