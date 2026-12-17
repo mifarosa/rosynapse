@@ -63,7 +63,7 @@ Notlar:
 
 ## Bölüm doğrulama
 
-15 bölümün hepsi kaba kuvvet çözücüyle doğrulanır. Her bölüm tetikleme sınırı içinde çözülebilir ve bu sınır gereken en az dokunuş sayısına eşittir. Kayıtlı çözüm tahtayı temizler ve hiçbir ışın sonsuz döngüye girmez.
+21 bölümün hepsi kaba kuvvet çözücüyle doğrulanır. Her bölüm tetikleme sınırı içinde çözülebilir ve bu sınır gereken en az dokunuş sayısına eşittir. Kayıtlı çözüm tahtayı temizler ve hiçbir ışın sonsuz döngüye girmez.
 
 ```bash
 npm run verify-levels
@@ -86,7 +86,7 @@ App.tsx                     ekran yönetimi, kayıt ve ayar yükleme
 src/types/                  ortak tipler
 src/engine/gameEngine.ts    saf oyun motoru (ışın izleme, dalgalar, çözücü)
 src/engine/*.test.ts        motor birim testleri
-src/data/levels.ts          15 bölüm
+src/data/levels.ts          21 bölüm
 src/data/*.test.ts          bölüm verisi testleri
 src/screens/                HomeScreen, LevelSelectScreen, GameScreen
 src/components/             logo, düğümler, efektler, butonlar, arka plan

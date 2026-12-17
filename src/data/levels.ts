@@ -226,8 +226,8 @@ export const LEVELS: LevelDef[] = [
   },
   {
     id: 15,
-    title: 'RoSynapse',
-    hint: 'Son sinaps ağı. Tek dokunuş, kusursuz bir zincir.',
+    title: 'Gül Çekirdeği',
+    hint: 'Altı sıralık son ağ. Tek dokunuş, kusursuz bir zincir; ardından tahta büyüyor.',
     taps: 1,
     layout: String.raw`
       .  v   r>v  .  v<  .
@@ -238,6 +238,110 @@ export const LEVELS: LevelDef[] = [
       /  .   v<   .  .   .
     `,
     solution: [[0, 4]],
+  },
+  {
+    id: 16,
+    title: 'Kırılma',
+    hint: 'Beş ayna, on dört sinaps. Işının her kırılışı yeni bir hedefe yol açar; tek dokunuşla hepsini yak.',
+    taps: 1,
+    layout: String.raw`
+      /   .   .  +   ^v  .
+      v<  <   /  <>  /   .
+      .   v   .  <   .   .
+      ^   v<  .  .   .   .
+      ^   ^>  \  .   r>  .
+      ^>  \   .  .   ^   .
+    `,
+    solution: [[2, 3]],
+  },
+  {
+    id: 17,
+    title: 'Çark',
+    hint: 'İlk zincir dönen sinapsların çoğunu yalnızca çevirir. İkinci kıvılcımı onları yeniden vuracak yere sakla.',
+    taps: 2,
+    layout: String.raw`
+      +   .  r>v  .   .  .
+      /   >  +    .   .  .
+      ^>  .  .    r^  .  .
+      r<  .  ^    +   /  .
+      .   .  .    >   .  .
+      .   >  >    >v  +  \
+    `,
+    solution: [
+      [2, 0],
+      [3, 3],
+    ],
+  },
+  {
+    id: 18,
+    title: 'Genişleyen Ağ',
+    hint: 'Tahta yedi sıraya çıktı. Zincirin başını bulmak için okları tersten izle; tuzak başlangıçlar çok.',
+    taps: 1,
+    layout: String.raw`
+      .    >    .   .   .   v  .
+      .    r>v  ^<  .   /   .  .
+      /    v<   .   .   +   .  /
+      ^><  ^    .   ^<  v<  .  >
+      \    +    ^>  .   .   .  >v
+      .    r<>  .   .   .   .  .
+      .    <>   .   .   \   .  .
+    `,
+    solution: [[3, 4]],
+  },
+  {
+    id: 19,
+    title: 'Ayna Sarayı',
+    hint: 'Altı ayna ışınları tahtanın dört yanına taşır. İki tetik var, ama sıralama yanlışsa zincir kopar.',
+    taps: 2,
+    layout: String.raw`
+      /  <  ^v  >v  .   ^  >
+      .  .  .   .   /   \  .
+      .  .  .   .   ^   .  .
+      .  .  v<  .   ^v  .  /
+      \  .  ^   +   rv  .  >
+      .  ^  \   +   .   .  r<>
+      .  .  .   .   .   ^  ^<
+    `,
+    solution: [
+      [5, 1],
+      [3, 4],
+    ],
+  },
+  {
+    id: 20,
+    title: 'Üç Kıvılcım',
+    hint: 'İlk kez üç tetikleme hakkın var. Her zincir bir sonrakine yol açmalı; yalnızca tek bir doğru sıra var.',
+    taps: 3,
+    layout: String.raw`
+      .   .  /  .    .   .   >v
+      .   >  /  rv<  <   .   <
+      >v  .  >  .    .   v   .
+      /   .  .  <>   .   >   .
+      .   .  .  r<>  v<  r<  ^
+      .   .  .  .    ^   .   <
+      .   .  .  \    +   /   .
+    `,
+    solution: [
+      [4, 6],
+      [1, 1],
+      [2, 0],
+    ],
+  },
+  {
+    id: 21,
+    title: 'RoSynapse',
+    hint: 'Son sinaps ağı. On dokuz sinaps, tek dokunuş, kusursuz bir zincir.',
+    taps: 1,
+    layout: String.raw`
+      <   .  ^   .    .   >v  v
+      \   .  v<  r^>  .   .   +
+      /   .  .   ^v   .   ^   .
+      ^v  .  .   .    .   .   .
+      /   .  .   ^    ^v  ^   .
+      .   .  .   rv   .   /   r>v
+      \   .  +   .    <   <   v
+    `,
+    solution: [[3, 0]],
   },
 ];
 
