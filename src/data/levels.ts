@@ -1045,7 +1045,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: 60,
     title: 'RoSynapse',
-    hint: 'Son sinaps ağı. Yirmi altı sinaps, yedi dönen sinaps, tek dokunuş, kusursuz bir zincir.',
+    hint: 'Sinaps ağının finali. Yirmi altı sinaps, tek dokunuş, kusursuz bir zincir. Sırada prizmalar var.',
     taps: 1,
     layout: String.raw`
       r<   <   .  >    v  r^v  <
@@ -1055,6 +1055,259 @@ export const LEVELS: LevelDef[] = [
       .    rv  .  ^    .  .    .
       +    /   .  .    v  r<>  .
       r^<  /   \  .    /  +    /
+    `,
+    solution: [[2, 4]],
+  },
+  {
+    id: 61,
+    title: 'Prizma',
+    hint: 'Lila elmas bir prizmadır: ışını ikiye böler. İki parça, gelen ışına dik iki yönde ilerler.',
+    taps: 1,
+    layout: String.raw`
+      .  +  *   ^<  >
+      .  .  .   .   .
+      .  .  ^<  .   .
+      .  .  <   .   .
+      .  .  .   .   .
+    `,
+    solution: [[0, 3]],
+  },
+  {
+    id: 62,
+    title: 'Çift Prizma',
+    hint: 'İki prizma ve bir ayna. Her bölünmede iki kolu da takip et.',
+    taps: 1,
+    layout: String.raw`
+      .  .   .  .  .
+      .  .   v  v  .
+      *  <>  *  <  .
+      .  .   .  .  .
+      ^  .   \  .  <
+    `,
+    solution: [[1, 3]],
+  },
+  {
+    id: 63,
+    title: 'İki Kol',
+    hint: 'Prizmanın iki kolu aynı dönen sinapsa çarparsa onu tek dalgada hem döndürür hem patlatır.',
+    taps: 1,
+    layout: String.raw`
+      .  r>  r>v  <>  \
+      .  .   *    .   /
+      .  v   .    .   .
+      .  \   \    <   ^v
+      .  .   .    .   .
+    `,
+    solution: [[3, 3]],
+  },
+  {
+    id: 64,
+    title: 'Kırılan Işık',
+    hint: 'İki prizma, on sinaps. Bir prizmanın kolları dönen sinapsı tek dalgada tamamlar.',
+    taps: 1,
+    layout: String.raw`
+      r^>  .  >   \  .  .
+      <>   .  >v  v  v  .
+      .    .  v   .  .  .
+      .    .  .   v  .  .
+      .    >  .   *  *  \
+      .    .  .   .  +  .
+    `,
+    solution: [[0, 2]],
+  },
+  {
+    id: 65,
+    title: 'Önce Kıvılcım',
+    hint: 'İki tetik, iki prizma. İlk zincir küçük, ikincisi büyük; sıra önemli.',
+    taps: 2,
+    layout: String.raw`
+      .  .   *   <>  \   .
+      .  .   v<  +   >   .
+      .  <>  *   .   \   .
+      .  .   .   <   .   v
+      .  <   ^<  .   >   <
+      .  .   .   .   r<  .
+    `,
+    solution: [
+      [3, 5],
+      [1, 3],
+    ],
+  },
+  {
+    id: 66,
+    title: 'Üç Prizma',
+    hint: 'Üç prizma, on üç sinaps, tek dokunuş. Işın bölündükçe dallanarak yayılır.',
+    taps: 1,
+    layout: String.raw`
+      .   *   v<  .  /   r^v
+      .   .   *   .  .   ^
+      .   ^v  +   <  <>  /
+      >v  \   .   .  *   r^>
+      .   >v  .   v  ^   .
+      .   .   .   ^  .   .
+    `,
+    solution: [[3, 0]],
+  },
+  {
+    id: 67,
+    title: 'Dallanma',
+    hint: 'İki tetik, üç dönen sinaps. Prizmaların kolları çarkları tek dalgada patlatabilir.',
+    taps: 2,
+    layout: String.raw`
+      <   <   >v  .    .  r>
+      .   v   .   .    .  .
+      ^v  r^  <   \    .  .
+      >   *   /   <    +  .
+      .   \   <   r<>  .  *
+      .   .   .   .    .  <
+    `,
+    solution: [
+      [3, 4],
+      [1, 1],
+    ],
+  },
+  {
+    id: 68,
+    title: 'Işık Ağacı',
+    hint: 'Üç prizma, on altı sinaps. Tek kıvılcım on bir dalgalık bir ışık ağacına dönüşür.',
+    taps: 1,
+    layout: String.raw`
+      ^<   r^>  >  .  +   \   .
+      *    .    .  .  .   .   \
+      .    r^>  .  .  <>  <   >
+      ^    .    v  .  .   .   .
+      r^<  .    ^  .  .   <>  .
+      .    .    +  /  .   .   *
+      .    +    .  *  <   .   .
+    `,
+    solution: [[4, 2]],
+  },
+  {
+    id: 69,
+    title: 'Yansıma ve Kırılma',
+    hint: 'Dört ayna ve üç prizma. Büyük zinciri kur, geride kalanları ikinci kıvılcımla topla.',
+    taps: 2,
+    layout: String.raw`
+      >   *   .   v<  .    .   rv
+      .   ^v  .   <   .    v<  .
+      .   ^<  .   /   .    <>  .
+      .   ^   .   .   .    v   .
+      >v  .   .   .   /    .   *
+      *   .   ^<  r<  .    >   .
+      ^v  \   .   <>  rv<  \   .
+    `,
+    solution: [
+      [5, 2],
+      [1, 5],
+    ],
+  },
+  {
+    id: 70,
+    title: 'Üç Işık',
+    hint: 'Üç tetik, iki prizma. Son kıvılcım, önceki zincirlerin çevirdiği iki sinapsı patlatır.',
+    taps: 3,
+    layout: String.raw`
+      .   <  .  .    .  v   .
+      >v  >  .  .    .  .   v
+      .   .  .  +    .  \   r>
+      /   .  .  .    .  *   >v
+      .   .  .  .    ^  .   .
+      <   *  .  >    .  ^<  .
+      \   <  .  r^<  ^  ^v  r^
+    `,
+    solution: [
+      [1, 0],
+      [5, 3],
+      [0, 5],
+    ],
+  },
+  {
+    id: 71,
+    title: 'Dört Prizma',
+    hint: 'Dört prizma, on dokuz sinaps, tek dokunuş. Bir dalgada dört patlama seni bekliyor.',
+    taps: 1,
+    layout: String.raw`
+      v   +  *   \  .   .  .
+      v   /  .   .  v<  .  *
+      .   ^  +   .  v   .  <>
+      r^  >  r^  /  *   .  .
+      v   .  *   \  .   .  .
+      >   .  .   <  +   .  .
+      .   >  +   .  ^<  .  rv
+    `,
+    solution: [[1, 4]],
+  },
+  {
+    id: 72,
+    title: 'Kırılma Noktası',
+    hint: 'İki tetik. Büyük zincirin yarım bıraktığı dönen sinapsı ikinci kıvılcım tamamlar.',
+    taps: 2,
+    layout: String.raw`
+      rv  +   r>  <   *  .   r^<
+      +   \   .   .   .  ^>  >
+      \   r>  ^>  >   .  \   .
+      .   >   .   ^v  *  ^<  .
+      *   .   >   .   .  .   <
+      .   .   >v  ^   .  .   .
+      <>  \   .   .   .  <>  .
+    `,
+    solution: [
+      [5, 2],
+      [1, 0],
+    ],
+  },
+  {
+    id: 73,
+    title: 'Üçlü Kırılma',
+    hint: 'Üç tetik, üç prizma. Ortadaki kıvılcım, ilk zincirin çevirdiği iki sinapsı patlatır.',
+    taps: 3,
+    layout: String.raw`
+      .    >   .   ^v  .  .   .
+      ^v   v   .   .   /  r^  <
+      \    >   .   v   v  .   .
+      .    >v  .   .   v  .   >
+      *    <   r^  +   .  .   .
+      r^<  .   .   <   <  \   .
+      *    .   .   .   *  <>  v<
+    `,
+    solution: [
+      [0, 1],
+      [1, 0],
+      [1, 1],
+    ],
+  },
+  {
+    id: 74,
+    title: 'Işık Fırtınası',
+    hint: 'Yirmi bir sinaps, dört prizma. Küçük bir ilk zincir, on üç dalgalık fırtınanın yolunu açar.',
+    taps: 2,
+    layout: String.raw`
+      v<  <   .    /  ^   .  *
+      .   r<  .    /  .   .  >v
+      r^  .   r>   .  ^<  .  *
+      *   .   *    .  \   <  ^v
+      .   .   r^>  .  +   .  ^
+      v   >   >    v  .   .  .
+      \   \   rv   ^  +   .  v
+    `,
+    solution: [
+      [3, 5],
+      [5, 1],
+    ],
+  },
+  {
+    id: 75,
+    title: 'Prizma Kalbi',
+    hint: 'Son ağ. Yirmi dört sinaps, dört prizma, altı dönen sinaps; tek dokunuş, kusursuz bir zincir.',
+    taps: 1,
+    layout: String.raw`
+      v<   *   r^  .   .   <  <
+      .    *   +   ^v  v<  v  rv
+      /    >   /   >v  v<  \  .
+      >    ^>  r^  .   r<  +  r<>
+      .    .   .   .   .   .  .
+      ^    .   .   .   >v  .  *
+      r^>  *   >   v<  >   .  \
     `,
     solution: [[2, 4]],
   },
