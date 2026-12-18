@@ -18,7 +18,9 @@ import { LEVEL_COUNT, getLevel } from '../data/levels';
 import {
   countSynapses,
   createBoard,
+  isSynapse,
   isTappable,
+  pathLength,
   runChain,
 } from '../engine/gameEngine';
 import { BEAM_TRAVEL_MS, COLORS, FONTS, WAVE_MS } from '../theme';
@@ -36,6 +38,7 @@ interface NodeDisplay {
 interface BeamItem {
   id: number;
   points: PixelPoint[];
+  travelMs: number;
 }
 
 interface ExplosionItem {
@@ -72,6 +75,18 @@ function cumulativeLengths(path: GridPos[]): number[] {
   return result;
 }
 
+/**
+ * Start delay and travel time (ms) of a beam segment inside one wave. All segments of a
+ * split beam share one speed, so the whole tree still lands within BEAM_TRAVEL_MS.
+ */
+function segmentTiming(beam: BeamTrace): { delay: number; travel: number } {
+  const total = Math.max(beam.treeDistance, 1);
+  return {
+    delay: (beam.startDistance / total) * BEAM_TRAVEL_MS,
+    travel: (Math.max(1, pathLength(beam.path)) / total) * BEAM_TRAVEL_MS,
+  };
+}
+
 export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete }: GameScreenProps) {
   const insets = useSafeAreaInsets();
   const level = getLevel(levelIndex);
@@ -91,7 +106,7 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
   const [beams, setBeams] = useState<BeamItem[]>([]);
   const [explosions, setExplosions] = useState<ExplosionItem[]>([]);
   const remaining = useMemo(
-    () => initialBoard.order.filter((id) => initialBoard.nodes[id].kind !== 'mirror' && !display[id]?.exploded).length,
+    () => initialBoard.order.filter((id) => isSynapse(initialBoard.nodes[id]) && !display[id]?.exploded).length,
     [display, initialBoard],
   );
   const [boardArea, setBoardArea] = useState({ width: 0, height: 0 });
@@ -182,24 +197,26 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
   );
 
   const playBeamSideEffects = useCallback(
-    (beam: BeamTrace, mirrorSoundUsed: { value: boolean }) => {
-      if (beam.mirrorIds.length === 0) {
-        return;
-      }
+    (beam: BeamTrace, soundsUsed: { mirror: boolean; prism: boolean }) => {
+      const { delay, travel } = segmentTiming(beam);
       const lengths = cumulativeLengths(beam.path);
       const total = Math.max(lengths[lengths.length - 1], 1);
-      beam.mirrorIds.forEach((mirrorId, index) => {
-        // Mirror n sits at path point n + 1.
-        const delay = (lengths[index + 1] / total) * BEAM_TRAVEL_MS;
-        const playSound = !mirrorSoundUsed.value;
-        mirrorSoundUsed.value = true;
-        schedule(delay, () => {
-          setMirrorFlash((flashes) => ({ ...flashes, [mirrorId]: (flashes[mirrorId] ?? 0) + 1 }));
+      // Flashes a passive node when the beam head reaches it; one sound per kind and wave.
+      const flashAt = (nodeId: string, at: number, sound: 'mirror' | 'prism') => {
+        const playSound = !soundsUsed[sound];
+        soundsUsed[sound] = true;
+        schedule(at, () => {
+          setMirrorFlash((flashes) => ({ ...flashes, [nodeId]: (flashes[nodeId] ?? 0) + 1 }));
           if (playSound) {
-            playEffect('mirror');
+            playEffect(sound);
           }
         });
-      });
+      };
+      // Mirror n sits at path point n + 1.
+      beam.mirrorIds.forEach((mirrorId, index) => flashAt(mirrorId, delay + (lengths[index + 1] / total) * travel, 'mirror'));
+      if (beam.outcome === 'split' && beam.targetId !== null) {
+        flashAt(beam.targetId, delay + travel, 'prism');
+      }
     },
     [schedule],
   );
@@ -227,10 +244,18 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
           color: node.kind === 'rotator' ? COLORS.coral : COLORS.neonRose,
         };
       });
-      const newBeams: BeamItem[] = wave.beams.map((beam) => {
+      // Prism branches appear once the beam head reaches their prism.
+      const newBeams: BeamItem[] = [];
+      for (const beam of wave.beams) {
+        const { delay, travel } = segmentTiming(beam);
         fxId.current += 1;
-        return { id: fxId.current, points: beam.path.map(toPixel) };
-      });
+        const item: BeamItem = { id: fxId.current, points: beam.path.map(toPixel), travelMs: travel };
+        if (delay > 0) {
+          schedule(delay, () => setBeams((list) => [...list, item]));
+        } else {
+          newBeams.push(item);
+        }
+      }
       setExplosions((list) => [...list, ...newExplosions]);
       setBeams((list) => [...list, ...newBeams]);
 
@@ -238,8 +263,8 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
       comboHaptic(wave.index);
       bumpCombo(runningCombo);
 
-      const mirrorSoundUsed = { value: false };
-      wave.beams.forEach((beam) => playBeamSideEffects(beam, mirrorSoundUsed));
+      const soundsUsed = { mirror: false, prism: false };
+      wave.beams.forEach((beam) => playBeamSideEffects(beam, soundsUsed));
 
       if (wave.charges.length > 0) {
         schedule(BEAM_TRAVEL_MS, () => {
@@ -266,22 +291,23 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
       bestComboRef.current = Math.max(bestComboRef.current, result.explodedCount);
 
       if (result.cleared) {
-        // Finale: the mirrors shatter once every synapse is gone.
-        const mirrors = result.board.order.filter((id) => result.board.nodes[id].kind === 'mirror');
-        if (mirrors.length > 0) {
+        // Finale: mirrors and prisms shatter once every synapse is gone.
+        const passive = result.board.order.filter((id) => !isSynapse(result.board.nodes[id]));
+        if (passive.length > 0) {
           setDisplay((current) => {
             const next = { ...current };
-            for (const id of mirrors) {
+            for (const id of passive) {
               next[id] = { ...next[id], exploded: true };
             }
             return next;
           });
           setExplosions((list) => [
             ...list,
-            ...mirrors.map((id) => {
-              const point = toPixel(result.board.nodes[id]);
+            ...passive.map((id) => {
+              const node = result.board.nodes[id];
+              const point = toPixel(node);
               fxId.current += 1;
-              return { id: fxId.current, x: point.x, y: point.y, color: COLORS.roseGold };
+              return { id: fxId.current, x: point.x, y: point.y, color: node.kind === 'prism' ? COLORS.prism : COLORS.roseGold };
             }),
           ]);
         }
@@ -289,7 +315,7 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
         successHaptic();
         setPhase('won');
         onComplete(level.id, tapsUsedRef.current, bestComboRef.current);
-        schedule(mirrors.length > 0 ? 650 : 450, () => {
+        schedule(passive.length > 0 ? 650 : 450, () => {
           Animated.timing(overlayAnim, { toValue: 1, duration: 420, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
         });
         return;
@@ -446,7 +472,7 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
               })}
               <View pointerEvents="none" style={StyleSheet.absoluteFill}>
                 {beams.map((beam) => (
-                  <BeamFx key={beam.id} id={beam.id} points={beam.points} thickness={Math.max(2, cell * 0.05)} onDone={removeBeam} />
+                  <BeamFx key={beam.id} id={beam.id} points={beam.points} travelMs={beam.travelMs} thickness={Math.max(2, cell * 0.05)} onDone={removeBeam} />
                 ))}
                 {explosions.map((fx) => (
                   <ExplosionFx key={fx.id} id={fx.id} x={fx.x} y={fx.y} size={cell} color={fx.color} onDone={removeExplosion} />

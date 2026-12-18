@@ -24,8 +24,11 @@ import {
   reflectDirection,
   rotateClockwise,
   runChain,
+  pathLength,
   solveBoard,
+  splitDirections,
   traceBeam,
+  traceBeamTree,
 } from './gameEngine';
 
 /** Returns a copy of the board with the given nodes marked as exploded. */
@@ -567,5 +570,140 @@ describe('playSequence and longestChain', () => {
 
   test('longestChain of no results is zero', () => {
     assert.equal(longestChain([]), 0);
+  });
+});
+
+describe('prism', () => {
+  test('parses * as a passive prism', () => {
+    assert.deepEqual(parseToken('*'), { kind: 'prism', dirs: [], mirror: null });
+    assert.throws(() => parseToken('r*'), /Invalid layout token/);
+  });
+
+  test('is neither tappable nor counted as a synapse', () => {
+    const board = createBoard(`
+      >  .  *
+      .  .  .
+      .  .  .
+    `);
+    assert.equal(isTappable(board, '0:2'), false);
+    assert.equal(countSynapses(board), 1);
+    assert.deepEqual(getTappableIds(board), ['0:0']);
+  });
+
+  test('splitDirections returns the two perpendicular directions', () => {
+    assert.deepEqual(splitDirections(0), [1, 3]);
+    assert.deepEqual(splitDirections(1), [0, 2]);
+    assert.deepEqual(splitDirections(2), [1, 3]);
+    assert.deepEqual(splitDirections(3), [0, 2]);
+  });
+
+  test('pathLength counts cells along a polyline', () => {
+    assert.equal(pathLength([{ row: 0, col: 0 }]), 0);
+    assert.equal(
+      pathLength([
+        { row: 0, col: 0 },
+        { row: 0, col: 3 },
+        { row: 2, col: 3 },
+      ]),
+      5,
+    );
+  });
+
+  test('traceBeam stops at a prism with a split outcome', () => {
+    const board = createBoard(`
+      .  .  .
+      >  .  *
+      .  .  .
+    `);
+    const beam = traceBeam(board, '1:0', 1);
+    assert.equal(beam.outcome, 'split');
+    assert.equal(beam.targetId, '1:2');
+    assert.equal(beam.startDistance, 0);
+    assert.equal(beam.treeDistance, 2);
+  });
+
+  test('traceBeamTree follows both branches with their distances', () => {
+    const board = createBoard(`
+      .  .  v  .  .
+      .  .  .  .  .
+      >  .  *  .  .
+      .  .  .  .  .
+      .  .  .  .  .
+    `);
+    const segments = traceBeamTree(board, '2:0', 1);
+    assert.deepEqual(
+      segments.map((s) => [s.outcome, s.targetId, s.startDistance]),
+      [
+        ['split', '2:2', 0],
+        ['hit', '0:2', 2],
+        ['exit', null, 2],
+      ],
+    );
+    // The south branch leaves the 5x5 grid after 3 cells: 2 + 3 = 5.
+    assert.ok(segments.every((s) => s.treeDistance === 5));
+    assert.ok(segments.every((s) => s.sourceId === '2:0'));
+    assert.deepEqual(segments[1].path, [
+      { row: 2, col: 2 },
+      { row: 0, col: 2 },
+    ]);
+  });
+
+  test('a beam without prisms is a single segment', () => {
+    const board = createBoard(`
+      >  .  \\
+      .  .  .
+      .  .  v
+    `);
+    const segments = traceBeamTree(board, '0:0', 1);
+    assert.equal(segments.length, 1);
+    assert.equal(segments[0].targetId, '2:2');
+    assert.equal(segments[0].treeDistance, 4);
+  });
+
+  test('both branches trigger synapses in the next wave', () => {
+    const board = createBoard(`
+      .  .  v  .  .
+      .  .  .  .  .
+      >  .  *  .  .
+      .  .  .  .  .
+      .  .  ^  .  .
+    `);
+    const result = runChain(board, '2:0');
+    assert.deepEqual(result.waves[1].exploded, ['0:2', '4:2']);
+    assert.equal(result.cleared, true);
+  });
+
+  test('two branches of one beam rotate and detonate a rotator in the same wave', () => {
+    // North branch: / turns east, \ turns south. South branch: \ turns east, / turns north.
+    // Both arrive at the rotator 2:3 during wave 0.
+    const board = createBoard(`
+      .  /  .  \\  .
+      .  .  .  .   .
+      >  *  .  r^  .
+      .  .  .  .   .
+      .  \\  .  /   .
+    `);
+    const result = runChain(board, '2:0');
+    assert.deepEqual(result.waves[0].charges, [
+      { nodeId: '2:3', hits: 1 },
+      { nodeId: '2:3', hits: 2 },
+    ]);
+    assert.deepEqual(result.waves[1].exploded, ['2:3']);
+    // It fires east with the rotated arrow and the board is cleared.
+    assert.equal(result.waves[1].beams[0].outcome, 'exit');
+    assert.equal(result.cleared, true);
+  });
+
+  test('a branch that runs into its own beam ends as a loop and the chain terminates', () => {
+    const board = createBoard(`
+      /   *  \\
+      .   ^  .
+      \\  .  /
+    `);
+    const result = runChain(board, '1:1');
+    const beams = result.waves[0].beams;
+    assert.ok(beams.length < 20);
+    assert.ok(beams.some((b) => b.outcome === 'loop'));
+    assert.equal(result.cleared, true);
   });
 });

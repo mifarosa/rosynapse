@@ -25,6 +25,7 @@ const RULES: { title: string; text: string }[] = [
   { title: 'Yönlü Sinaps', text: 'Dokunduğunda ya da bir ışın çarptığında patlar ve oklarının yönüne enerji ışını yollar. Tek, çift ve dört yönlü türleri vardır.' },
   { title: 'Dönen Sinaps', text: 'Kesik halkalı mercan sinaps. İlk ışın onu 90° saat yönünde döndürür, ikinci ışın patlatır. Doğrudan dokunursan o anki yönüyle patlar.' },
   { title: 'Ayna', text: 'Işını 90° saptırır. Patlatılması gerekmez; tahta temizlenince kendiliğinden parçalanır.' },
+  { title: 'Prizma', text: 'Lila elmas. Işını ikiye böler: iki parça, gelen ışına dik iki yönde yola devam eder. Aynı ışının iki kolu bir dönen sinapsa çarparsa onu tek dalgada hem döndürür hem patlatır. Patlatılması gerekmez.' },
   { title: 'Kazanmak', text: 'Sınırlı tetikleme hakkınla tahtadaki tüm sinapsları patlat. Patlayan hücreler boşalır ve ışınlar artık oradan geçer.' },
 ];
 

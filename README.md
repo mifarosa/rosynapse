@@ -57,6 +57,7 @@ Notlar:
 - **Yönlü sinaps** (tek, çift, 4 yönlü): Dokunulduğunda ya da bir ışın çarptığında patlar. Oklarının yönüne enerji ışını gönderir.
 - **Dönen sinaps** (kesik halkalı, mercan): İlk ışında 90° saat yönünde döner, ikinci ışında patlar. Doğrudan dokunulursa o anki yönüyle patlar.
 - **Ayna** (`/`, `\`): Işını 90° saptırır. Patlatılması gerekmez; tahta temizlenince parçalanır.
+- **Prizma** (`*`, lila elmas): Işını ikiye böler; iki parça gelen ışına dik iki yönde devam eder. Her kol ayrı çarpar, bu yüzden aynı ışının iki kolu bir dönen sinapsı tek dalgada hem döndürüp hem patlatabilir. Bir kol, aynı ışının daha önce geçtiği bir yola girerse orada söner. Patlatılması gerekmez.
 - Patlayan sinapsın hücresi boşalır ve ışınlar artık oradan geçer.
 - Zincir her 220 ms'de bir dalga ilerler.
 - Sınırlı tetikleme hakkıyla (1 veya 2) tüm sinapsları patlatınca bölüm geçilir.

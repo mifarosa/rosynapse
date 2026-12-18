@@ -17,7 +17,7 @@ const PENTATONIC_SEMITONES = [0, 2, 4, 7, 9];
 const C4 = 261.63;
 export const COMBO_NOTE_COUNT = 15;
 
-export type EffectName = 'tap' | 'rotate' | 'mirror' | 'win' | 'fail' | 'click' | 'reset';
+export type EffectName = 'tap' | 'rotate' | 'mirror' | 'prism' | 'win' | 'fail' | 'click' | 'reset';
 
 interface Harmonic {
   /** Frequency multiplier relative to the base frequency. */
@@ -211,6 +211,11 @@ const EFFECTS: Record<EffectName, ToneSpec[]> = {
     { frequency: 880, endFrequency: 1320, duration: 0.11, decay: 16, partials: [{ ratio: 1, gain: 1 }, { ratio: 2, gain: 0.25 }] },
   ],
   mirror: [{ frequency: 2093, duration: 0.16, decay: 24, partials: [{ ratio: 1, gain: 1 }, { ratio: 2.76, gain: 0.3 }], gain: 0.6 }],
+  // Two detuned glassy tones that drift apart, like a beam splitting in two.
+  prism: [
+    { frequency: 1568, endFrequency: 1480, duration: 0.2, decay: 16, partials: [{ ratio: 1, gain: 1 }, { ratio: 3.01, gain: 0.2 }], gain: 0.55 },
+    { frequency: 1568, endFrequency: 1661, duration: 0.2, decay: 16, partials: [{ ratio: 1, gain: 1 }, { ratio: 3.01, gain: 0.2 }], gain: 0.55, offset: 0.015 },
+  ],
   win: [
     { frequency: comboFrequency(5), duration: 0.9, decay: 3.2, partials: BELL_PARTIALS, offset: 0 },
     { frequency: comboFrequency(7), duration: 0.9, decay: 3.2, partials: BELL_PARTIALS, offset: 0.09 },
@@ -230,6 +235,7 @@ const EFFECT_VOLUME: Record<EffectName, number> = {
   tap: 0.7,
   rotate: 0.55,
   mirror: 0.45,
+  prism: 0.45,
   win: 0.9,
   fail: 0.7,
   click: 0.4,

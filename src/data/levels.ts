@@ -6,6 +6,7 @@ import type { LevelDef } from '../types';
  * Layout tokens (see LevelDef.layout):
  *   .  empty      ^ > v <  emitter arrows (combine for doubles)      +  4-way emitter
  *   r? rotating synapse (e.g. r>, r^v)                              /  \  mirrors
+ *   *  prism (splits a beam into the two perpendicular directions)
  *
  * Every level was checked with the exhaustive solver in src/engine/gameEngine.ts
  * (run `npm run verify-levels`): it is solvable within its tap limit, the stored
