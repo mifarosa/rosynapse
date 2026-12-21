@@ -12,18 +12,6 @@ export const CHAPTER_NAMES: readonly string[] = [
   'Kızıl Ağ',
   'Cam Saray',
   'Mercan Fırtınası',
-  'Altın Kafes',
-  'Sessiz Işık',
-  'Rüzgâr Çarkı',
-  'Kristal Orman',
-  'Gül Tapınağı',
-  'Zincir Ustası',
-  'Parlak Labirent',
-  'Derin Nöron',
-  'Gökkuşağı',
-  'Ateş Böceği',
-  'Gümüş Ağ',
-  'Son Dalga',
   'Sonsuz Ağ',
 ];
 

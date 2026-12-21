@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { CHAPTER_SIZE, chapterIndexOf, chapterName, isChapterFinale, positionInChapter } from './chapters';
+import { LEVEL_COUNT } from './levels';
 import { describeGeneratedLevel, generatedTitle } from './levelText';
 
 const BOARD = `
@@ -24,11 +25,16 @@ describe('chapters', () => {
     assert.equal(isChapterFinale(CHAPTER_SIZE - 1), false);
   });
 
-  test('has a name for every chapter up to level 500 and falls back after that', () => {
-    for (let chapter = 0; chapter < 20; chapter += 1) {
+  test('has a name for every chapter in the game and falls back after that', () => {
+    const chapters = chapterIndexOf(LEVEL_COUNT) + 1;
+    for (let chapter = 0; chapter < chapters; chapter += 1) {
       assert.ok(!chapterName(chapter).startsWith('Bölüm '), `chapter ${chapter} has no name`);
     }
-    assert.equal(chapterName(20), 'Bölüm 21');
+    assert.equal(chapterName(chapters + 5), `Bölüm ${chapters + 6}`);
+  });
+
+  test('the game ends exactly on a chapter finale', () => {
+    assert.equal(isChapterFinale(LEVEL_COUNT), true);
   });
 });
 
@@ -53,7 +59,7 @@ describe('describeGeneratedLevel', () => {
   });
 
   test('every hint stays within the hint area', () => {
-    for (let id = 76; id <= 500; id += 1) {
+    for (let id = 76; id <= 200; id += 1) {
       for (const taps of [1, 2, 3]) {
         assert.ok(describeGeneratedLevel(id, BOARD, taps).hint.length <= 120);
       }
