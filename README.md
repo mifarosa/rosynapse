@@ -64,11 +64,22 @@ Notlar:
 
 ## Bölüm doğrulama
 
-75 bölümün hepsi kaba kuvvet çözücüyle doğrulanır. Her bölüm tetikleme sınırı içinde çözülebilir ve bu sınır gereken en az dokunuş sayısına eşittir. Kayıtlı çözüm tahtayı temizler ve hiçbir ışın sonsuz döngüye girmez.
+500 bölümün hepsi kaba kuvvet çözücüyle doğrulanır. Her bölüm tetikleme sınırı içinde çözülebilir ve bu sınır gereken en az dokunuş sayısına eşittir. Kayıtlı çözüm tahtayı temizler ve hiçbir ışın sonsuz döngüye girmez.
+
+Betik yalnızca hataları ve bir özet yazar; her bölüm için bir satır görmek için `npm run verify-levels -- --verbose`.
 
 ```bash
 npm run verify-levels
 ```
+
+## Bölümler
+
+500 bölüm, 20 bölümde (chapter) toplanır; her bölüm 25 seviyedir ve sonuncusu o bölümün finalidir (seçim ekranında tam genişlikte gösterilir).
+
+- **1–75:** Elle ayarlanmış öğretici ve ilk üç bölüm (`src/data/levels.ts`). Prizma 61. seviyede tanıtılır.
+- **76–500:** Üretilmiş bölümler (`src/data/generatedLevels.ts`). Bir arama betiği gerçek oyun motoruyla tahtaları puanlayarak üretti. Zorluk yavaş yavaş artar; her bölümde araya kolay "nefes" seviyeleri ve sonda zor bir final konur. Elenen adaylar: birden fazla kazanan sırası olanlar, çözümde kullanılmayan ayna ya da prizması olanlar, dönen sinapsı doğrudan dokunuşla patlatanlar ve başka bir bölümün döndürülmüş ya da yansıtılmış kopyası olanlar.
+- Üretilmiş bölümlerin başlığı bölüm adı ve sırasıdır; ipucu tahtanın gerçek içeriğinden (sinaps, ayna, prizma, dönen sinaps sayısı) üretilir (`src/data/levelText.ts`).
+- Tahta en fazla 7×7, tetikleme hakkı en fazla 3'tür.
 
 ## Testler
 
@@ -87,8 +98,12 @@ App.tsx                     ekran yönetimi, kayıt ve ayar yükleme
 src/types/                  ortak tipler
 src/engine/gameEngine.ts    saf oyun motoru (ışın izleme, dalgalar, çözücü)
 src/engine/*.test.ts        motor birim testleri
-src/data/levels.ts          75 bölüm
+src/data/levels.ts          elle yazılmış 75 bölüm + üretilmişlerin birleştirilmesi
+src/data/generatedLevels.ts üretilmiş bölümler 76-500 (sıkıştırılmış biçim)
+src/data/chapters.ts        bölüm (chapter) adları ve yardımcıları
+src/data/levelText.ts       üretilmiş bölümlerin başlık ve ipucu metinleri
 src/data/*.test.ts          bölüm verisi testleri
+src/utils/levelList.ts      bölüm seçim listesinin düzeni (saf mantık)
 src/screens/                HomeScreen, LevelSelectScreen, GameScreen
 src/components/             logo, düğümler, efektler, butonlar, arka plan
 src/utils/sound.ts          bellek içi WAV üretimi + expo-audio

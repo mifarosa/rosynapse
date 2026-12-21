@@ -2,7 +2,8 @@
  * Proves every level is solvable: runs the exhaustive solver on each layout and
  * replays the stored solution. Exits with code 1 if any check fails.
  *
- * Usage: npm run verify-levels
+ * Usage: npm run verify-levels            (failures and a summary)
+ *        npm run verify-levels -- --verbose (one line per level)
  */
 import { LEVELS } from '../src/data/levels';
 import {
@@ -14,16 +15,18 @@ import {
   solveBoard,
 } from '../src/engine/gameEngine';
 
+const verbose = process.argv.includes('--verbose');
 let failures = 0;
+let currentLevel = '';
 const fail = (message: string) => {
   failures += 1;
-  console.error(`  FAIL: ${message}`);
+  console.error(`Level ${currentLevel}\n  FAIL: ${message}`);
 };
 
 const seenIds = new Set<number>();
 
 for (const level of LEVELS) {
-  console.log(`Level ${level.id} - ${level.title}`);
+  currentLevel = `${level.id} - ${level.title}`;
   if (seenIds.has(level.id)) {
     fail(`duplicate level id ${level.id}`);
   }
@@ -60,10 +63,12 @@ for (const level of LEVELS) {
     fail('solver did not list the stored solution');
   }
 
-  console.log(
-    `  ok - synapses: ${countSynapses(board)}, tappable: ${getTappableIds(board).length}, ` +
-      `winning sequences: ${result.solutions.length} of ${result.sequencesTried} tried`,
-  );
+  if (verbose) {
+    console.log(
+      `Level ${currentLevel}\n  ok - synapses: ${countSynapses(board)}, tappable: ${getTappableIds(board).length}, ` +
+        `winning sequences: ${result.solutions.length} of ${result.sequencesTried} tried`,
+    );
+  }
 }
 
 if (failures > 0) {

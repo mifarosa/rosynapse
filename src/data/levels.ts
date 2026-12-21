@@ -1,4 +1,6 @@
 import type { LevelDef } from '../types';
+import { FIRST_GENERATED_ID, GENERATED_ENTRIES } from './generatedLevels';
+import { describeGeneratedLevel } from './levelText';
 
 /**
  * RoSynapse levels.
@@ -13,7 +15,8 @@ import type { LevelDef } from '../types';
  * solution clears the board and no beam of the solution ever loops forever.
  * The tap limit always equals the minimum number of taps required.
  */
-export const LEVELS: LevelDef[] = [
+/** Hand-tuned levels 1-75: the tutorial and the first three chapters. */
+export const HAND_LEVELS: LevelDef[] = [
   {
     id: 1,
     title: 'İlk Kıvılcım',
@@ -164,7 +167,7 @@ export const LEVELS: LevelDef[] = [
   },
   {
     id: 11,
-    title: 'Prizma',
+    title: 'Kristal Oda',
     hint: 'Aynalar, dönen sinapslar ve dört yönlü patlamalar bir arada. Işınların yolunu kafanda çiz.',
     taps: 1,
     layout: String.raw`
@@ -1312,6 +1315,22 @@ export const LEVELS: LevelDef[] = [
     solution: [[2, 4]],
   },
 ];
+
+function parseSolution(text: string): [number, number][] {
+  return text.split(',').map((part) => {
+    const [row, col] = part.split(':').map(Number);
+    return [row, col];
+  });
+}
+
+/** Levels from FIRST_GENERATED_ID on, expanded from the compact generated data. */
+const GENERATED_LEVELS: LevelDef[] = GENERATED_ENTRIES.map(([taps, rows, solution], index) => {
+  const id = FIRST_GENERATED_ID + index;
+  const layout = rows.split('|').join('\n');
+  return { id, ...describeGeneratedLevel(id, layout, taps), taps, layout, solution: parseSolution(solution) };
+});
+
+export const LEVELS: LevelDef[] = [...HAND_LEVELS, ...GENERATED_LEVELS];
 
 export const LEVEL_COUNT = LEVELS.length;
 

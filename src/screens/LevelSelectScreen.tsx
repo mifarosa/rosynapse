@@ -1,12 +1,13 @@
-import { memo, useRef } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { memo, useCallback, useMemo, useRef } from 'react';
+import { Animated, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RoSynapseLogo } from '../components/RoSynapseLogo';
 import { LEVELS } from '../data/levels';
 import { COLORS, FONTS } from '../theme';
 import type { LevelDef, ProgressData } from '../types';
-import { isLevelCompleted, isLevelUnlocked } from '../utils/storage';
+import { buildListItems, computeOffsets, itemIndexOfLevel, type ListItem } from '../utils/levelList';
+import { isLevelCompleted, isLevelUnlocked, nextLevelIndex } from '../utils/storage';
 
 interface LevelSelectScreenProps {
   progress: ProgressData;
@@ -16,11 +17,17 @@ interface LevelSelectScreenProps {
 
 const COLUMNS = 3;
 const GAP = 14;
+const HEADER_HEIGHT = 56;
 
 interface TileProps {
   level: LevelDef;
   index: number;
+  /** Tile width. */
   size: number;
+  /** Tile height. */
+  height: number;
+  /** Full-width chapter finale tile with a horizontal layout. */
+  wide?: boolean;
   unlocked: boolean;
   completed: boolean;
   onSelect: (index: number) => void;
@@ -35,7 +42,7 @@ function LockIcon() {
   );
 }
 
-function LevelTileBase({ level, index, size, unlocked, completed, onSelect }: TileProps) {
+function LevelTileBase({ level, index, size, height, wide = false, unlocked, completed, onSelect }: TileProps) {
   const scale = useRef(new Animated.Value(1)).current;
   const spring = (value: number) => Animated.spring(scale, { toValue: value, useNativeDriver: true, speed: 40 }).start();
 
@@ -51,7 +58,8 @@ function LevelTileBase({ level, index, size, unlocked, completed, onSelect }: Ti
         onPressOut={() => spring(1)}
         style={[
           styles.tile,
-          { width: size, height: size * 1.12 },
+          { width: size, height },
+          wide && styles.tileWide,
           completed ? styles.tileDone : unlocked ? styles.tileOpen : styles.tileLocked,
         ]}
       >
@@ -60,8 +68,8 @@ function LevelTileBase({ level, index, size, unlocked, completed, onSelect }: Ti
         ) : (
           <LockIcon />
         )}
-        <Text numberOfLines={2} style={[styles.tileTitle, !unlocked && styles.tileTitleLocked]}>
-          {level.title}
+        <Text numberOfLines={2} style={[styles.tileTitle, wide && styles.tileTitleWide, !unlocked && styles.tileTitleLocked]}>
+          {wide ? `FİNAL · ${level.title}` : level.title}
         </Text>
         <View style={styles.tileFooter}>
           {Array.from({ length: level.taps }, (_, i) => (
@@ -80,7 +88,78 @@ export function LevelSelectScreen({ progress, onSelect, onBack }: LevelSelectScr
   const { width } = useWindowDimensions();
   const contentWidth = Math.min(width, 520) - 40;
   const tileSize = Math.floor((contentWidth - GAP * (COLUMNS - 1)) / COLUMNS);
+  const tileHeight = Math.round(tileSize * 1.12);
+  const wideHeight = Math.round(tileSize * 0.62);
   const completed = LEVELS.filter((level) => isLevelCompleted(progress, level.id)).length;
+
+  const items = useMemo(() => buildListItems(LEVELS.length, COLUMNS), []);
+  const offsets = useMemo(
+    () => computeOffsets(items, { header: HEADER_HEIGHT, row: tileHeight + GAP, wide: wideHeight + GAP }),
+    [items, tileHeight, wideHeight],
+  );
+  // Open the list at the row of the level the player should play next.
+  const startItem = useMemo(
+    () => Math.max(0, itemIndexOfLevel(items, nextLevelIndex(progress, LEVELS.length)) - 1),
+    // Only evaluated when the screen opens; later progress changes must not move the list.
+    [items],
+  );
+
+  const getItemLayout = useCallback(
+    (_data: ArrayLike<ListItem> | null | undefined, index: number) => ({
+      length: offsets[index + 1] - offsets[index],
+      offset: offsets[index],
+      index,
+    }),
+    [offsets],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: ListItem }) => {
+      if (item.kind === 'header') {
+        const total = item.lastIndex - item.firstIndex + 1;
+        let done = 0;
+        for (let i = item.firstIndex; i <= item.lastIndex; i += 1) {
+          if (isLevelCompleted(progress, LEVELS[i].id)) {
+            done += 1;
+          }
+        }
+        const open = isLevelUnlocked(progress, LEVELS[item.firstIndex].id);
+        return (
+          <View style={styles.chapterHeader}>
+            <View>
+              <Text style={[styles.chapterKicker, !open && styles.chapterLocked]}>BÖLÜM {item.chapter + 1}</Text>
+              <Text style={[styles.chapterName, !open && styles.chapterLocked]}>{item.name.toLocaleUpperCase('tr-TR')}</Text>
+            </View>
+            <Text style={[styles.chapterCount, done === total && styles.chapterCountDone]}>
+              {done} / {total}
+            </Text>
+          </View>
+        );
+      }
+      return (
+        <View style={styles.row}>
+          {item.indices.map((index, position) => {
+            const level = LEVELS[index];
+            return (
+              <View key={level.id} style={{ marginRight: position === item.indices.length - 1 ? 0 : GAP }}>
+                <LevelTile
+                  level={level}
+                  index={index}
+                  size={item.wide ? contentWidth : tileSize}
+                  height={item.wide ? wideHeight : tileHeight}
+                  wide={item.wide}
+                  unlocked={isLevelUnlocked(progress, level.id)}
+                  completed={isLevelCompleted(progress, level.id)}
+                  onSelect={onSelect}
+                />
+              </View>
+            );
+          })}
+        </View>
+      );
+    },
+    [contentWidth, onSelect, progress, tileHeight, tileSize, wideHeight],
+  );
 
   return (
     <View style={[styles.container, { paddingTop: insets.top + 8 }]}>
@@ -98,20 +177,21 @@ export function LevelSelectScreen({ progress, onSelect, onBack }: LevelSelectScr
         <Text style={styles.subtitle}>BÖLÜM SEÇ</Text>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.grid, { width: contentWidth, paddingBottom: insets.bottom + 32 }]} style={styles.scroll}>
-        {LEVELS.map((level, index) => (
-          <View key={level.id} style={{ marginRight: index % COLUMNS === COLUMNS - 1 ? 0 : GAP, marginBottom: GAP }}>
-            <LevelTile
-              level={level}
-              index={index}
-              size={tileSize}
-              unlocked={isLevelUnlocked(progress, level.id)}
-              completed={isLevelCompleted(progress, level.id)}
-              onSelect={onSelect}
-            />
-          </View>
-        ))}
-      </ScrollView>
+      <FlatList
+        data={items}
+        extraData={progress}
+        keyExtractor={(item) => item.key}
+        renderItem={renderItem}
+        getItemLayout={getItemLayout}
+        initialScrollIndex={startItem}
+        initialNumToRender={14}
+        windowSize={9}
+        maxToRenderPerBatch={10}
+        removeClippedSubviews
+        showsVerticalScrollIndicator={false}
+        style={[styles.scroll, { width: contentWidth }]}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      />
     </View>
   );
 }
@@ -159,17 +239,63 @@ const styles = StyleSheet.create({
     letterSpacing: 5,
   },
   scroll: {
-    flexGrow: 0,
+    flex: 1,
   },
-  grid: {
+  row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    marginBottom: GAP,
+  },
+  chapterHeader: {
+    height: HEADER_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    paddingBottom: 10,
+    paddingHorizontal: 4,
+  },
+  chapterKicker: {
+    color: COLORS.neonRose,
+    fontFamily: FONTS.label,
+    fontWeight: '700',
+    fontSize: 10,
+    letterSpacing: 3,
+  },
+  chapterName: {
+    marginTop: 2,
+    color: COLORS.text,
+    fontFamily: FONTS.display,
+    fontWeight: FONTS.displayWeight,
+    fontSize: 20,
+    letterSpacing: 4,
+  },
+  chapterLocked: {
+    color: COLORS.textFaint,
+  },
+  chapterCount: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.label,
+    fontSize: 12,
+    letterSpacing: 2,
+  },
+  chapterCountDone: {
+    color: COLORS.roseGold,
   },
   tile: {
     borderRadius: 20,
     borderWidth: 1.5,
     padding: 12,
     justifyContent: 'space-between',
+  },
+  tileWide: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    paddingVertical: 8,
+  },
+  tileTitleWide: {
+    flex: 1,
+    marginHorizontal: 14,
+    fontSize: 13,
   },
   tileOpen: {
     backgroundColor: COLORS.surface,
