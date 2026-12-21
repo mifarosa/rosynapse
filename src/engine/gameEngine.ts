@@ -60,6 +60,10 @@ const ARROW_TO_DIRECTION: Record<string, Direction> = {
 const REFLECT_SLASH: readonly Direction[] = [1, 0, 3, 2]; // '/': N<->E, S<->W
 const REFLECT_BACKSLASH: readonly Direction[] = [3, 2, 1, 0]; // '\': N<->W, E<->S
 
+/** Supported board sizes (rows = columns). 9x9 is the largest board that still leaves tappable cells on a phone. */
+export const MIN_BOARD_SIZE = 3;
+export const MAX_BOARD_SIZE = 9;
+
 /** Hard safety cap for chain length (a chain can never exceed the node count). */
 const MAX_WAVES = 256;
 
@@ -130,8 +134,8 @@ export function parseLayout(layout: string): (ParsedCell | null)[][] {
     .map((line) => line.split(/\s+/));
 
   const size = rows.length;
-  if (size < 3 || size > 8) {
-    throw new Error(`Layout must have between 3 and 8 rows, got ${size}`);
+  if (size < MIN_BOARD_SIZE || size > MAX_BOARD_SIZE) {
+    throw new Error(`Layout must have between ${MIN_BOARD_SIZE} and ${MAX_BOARD_SIZE} rows, got ${size}`);
   }
   rows.forEach((row, index) => {
     if (row.length !== size) {
@@ -439,6 +443,73 @@ export function solveBoard(board: BoardState, maxTaps: number): SolveResult {
   walk(board, []);
   const minTaps = solutions.length > 0 ? Math.min(...solutions.map((s) => s.length)) : null;
   return { solvable: solutions.length > 0, minTaps, solutions, sequencesTried };
+}
+
+/**
+ * Compact key of everything that can change during play: which synapses exploded and how many
+ * hits each rotator took. Equal keys mean equal futures, so different tap orders that reach
+ * the same position are searched only once.
+ */
+export function boardStateKey(board: BoardState): string {
+  let key = '';
+  for (const id of board.order) {
+    const node = board.nodes[id];
+    if (node.kind === 'emitter') {
+      key += node.exploded ? 'x' : 'o';
+    } else if (node.kind === 'rotator') {
+      key += node.exploded ? 'x' : String(node.hits);
+    }
+  }
+  return key;
+}
+
+export interface MinTapsResult {
+  /** Fewest taps that clear the board within the limit, or null when none does. */
+  minTaps: number | null;
+  /** One shortest winning tap sequence (node ids), or null. */
+  solution: string[] | null;
+  /** Distinct board states that were expanded. */
+  statesExpanded: number;
+  /** True when the search stopped at `maxStates` before it could rule out a shorter solution. */
+  truncated: boolean;
+}
+
+/**
+ * Breadth-first search for the fewest taps that clear the board. States reached by different
+ * tap orders are merged, which makes 4-5 tap puzzles on large boards searchable where
+ * `solveBoard` (all sequences) would take far too long.
+ */
+export function findMinTaps(board: BoardState, maxTaps: number, maxStates = Infinity): MinTapsResult {
+  if (isCleared(board)) {
+    return { minTaps: 0, solution: [], statesExpanded: 0, truncated: false };
+  }
+  let layer = new Map<string, { board: BoardState; sequence: string[] }>();
+  layer.set(boardStateKey(board), { board, sequence: [] });
+  let statesExpanded = 0;
+
+  for (let depth = 1; depth <= maxTaps; depth += 1) {
+    const next = new Map<string, { board: BoardState; sequence: string[] }>();
+    for (const { board: state, sequence } of layer.values()) {
+      if (statesExpanded >= maxStates) {
+        return { minTaps: null, solution: null, statesExpanded, truncated: true };
+      }
+      statesExpanded += 1;
+      for (const id of getTappableIds(state)) {
+        const result = runChain(state, id);
+        if (result.cleared) {
+          return { minTaps: depth, solution: [...sequence, id], statesExpanded, truncated: false };
+        }
+        if (depth < maxTaps) {
+          const key = boardStateKey(result.board);
+          if (!next.has(key)) {
+            next.set(key, { board: result.board, sequence: [...sequence, id] });
+          }
+        }
+      }
+    }
+    layer = next;
+  }
+  return { minTaps: null, solution: null, statesExpanded, truncated: false };
 }
 
 /** Applies a sequence of taps (by grid position) and returns every chain result. */

@@ -9,10 +9,12 @@ import { describe, test } from 'node:test';
 
 import type { BoardState, Direction } from '../types';
 import {
+  boardStateKey,
   cloneBoard,
   countRemainingSynapses,
   countSynapses,
   createBoard,
+  findMinTaps,
   getTappableIds,
   isCleared,
   isTappable,
@@ -100,9 +102,12 @@ describe('parseLayout', () => {
   });
 
   test('rejects boards smaller than 3 or larger than 8 rows', () => {
-    assert.throws(() => parseLayout('. .\n. .'), /between 3 and 8 rows/);
+    assert.throws(() => parseLayout('. .\n. .'), /between 3 and 9 rows/);
+    const tooBig = Array.from({ length: 10 }, () => Array(10).fill('.').join(' ')).join('\n');
+    assert.throws(() => parseLayout(tooBig), /between 3 and 9 rows/);
+    // 9x9 is the largest supported board.
     const nine = Array.from({ length: 9 }, () => Array(9).fill('.').join(' ')).join('\n');
-    assert.throws(() => parseLayout(nine), /between 3 and 8 rows/);
+    assert.equal(parseLayout(nine).length, 9);
   });
 
   test('rejects non-square boards', () => {
@@ -705,5 +710,67 @@ describe('prism', () => {
     assert.ok(beams.length < 20);
     assert.ok(beams.some((b) => b.outcome === 'loop'));
     assert.equal(result.cleared, true);
+  });
+});
+
+describe('findMinTaps', () => {
+  const rotatorBoard = `
+    .  v   .
+    >  r>  .
+    .  .   .
+  `;
+
+  test('finds the fewest taps and one shortest solution', () => {
+    const board = createBoard(rotatorBoard);
+    const result = findMinTaps(board, 5);
+    assert.equal(result.minTaps, 2);
+    assert.equal(result.truncated, false);
+    assert.equal(result.solution?.length, 2);
+    assert.equal(playSequence(board, result.solution!.map((id) => [Number(id[0]), Number(id[2])] as [number, number])).cleared, true);
+  });
+
+  test('returns null when the tap limit is too low', () => {
+    const result = findMinTaps(createBoard(rotatorBoard), 1);
+    assert.equal(result.minTaps, null);
+    assert.equal(result.solution, null);
+  });
+
+  test('a board without synapses needs no taps', () => {
+    assert.equal(findMinTaps(createBoard('/ . .\n. . .\n. . \\'), 3).minTaps, 0);
+  });
+
+  test('reports truncation when the state budget runs out', () => {
+    const result = findMinTaps(createBoard(rotatorBoard), 5, 1);
+    assert.equal(result.truncated, true);
+    assert.equal(result.minTaps, null);
+  });
+
+  test('agrees with the exhaustive solver on random boards', () => {
+    let seed = 99;
+    const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const tokens = ['.', '.', '.', '.', '^', '>', 'v', '<', '^>', 'v<', 'r>', 'r^v', '+', '/', '\\', '*'];
+    let compared = 0;
+    for (let i = 0; i < 150; i += 1) {
+      const layout = Array.from({ length: 5 }, () => Array.from({ length: 5 }, () => tokens[Math.floor(rnd() * tokens.length)]).join(' ')).join('\n');
+      const board = createBoard(layout);
+      const exhaustive = solveBoard(board, 3);
+      const merged = findMinTaps(board, 3);
+      assert.equal(merged.minTaps, exhaustive.minTaps, layout);
+      compared += 1;
+    }
+    assert.equal(compared, 150);
+  });
+});
+
+describe('boardStateKey', () => {
+  test('changes with explosions and rotator hits but not with mirrors', () => {
+    const board = createBoard('>  r> /\n. . .\n. . v');
+    const base = boardStateKey(board);
+    assert.equal(boardStateKey(cloneBoard(board)), base);
+    const hit = cloneBoard(board);
+    hit.nodes['0:1'].hits = 1;
+    assert.notEqual(boardStateKey(hit), base);
+    assert.notEqual(boardStateKey(withExploded(board, '0:0')), base);
+    assert.equal(boardStateKey(withExploded(board, '0:2')), base);
   });
 });

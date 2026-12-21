@@ -9,6 +9,7 @@ import { LEVELS } from '../src/data/levels';
 import {
   countSynapses,
   createBoard,
+  findMinTaps,
   getTappableIds,
   nodeId,
   playSequence,
@@ -33,14 +34,22 @@ for (const level of LEVELS) {
   seenIds.add(level.id);
 
   const board = createBoard(level.layout);
-  const result = solveBoard(board, level.taps);
-
-  if (!result.solvable) {
+  // Merged-state search proves solvability and that the tap limit is the minimum, even for
+  // 4-5 tap puzzles on 9x9 boards.
+  const minimum = findMinTaps(board, level.taps);
+  if (minimum.minTaps === null) {
     fail('no solution within the tap limit');
     continue;
   }
-  if (result.minTaps !== level.taps) {
-    fail(`tap limit is ${level.taps} but the minimum is ${result.minTaps}`);
+  if (minimum.minTaps !== level.taps) {
+    fail(`tap limit is ${level.taps} but the minimum is ${minimum.minTaps}`);
+  }
+  // Small boards are additionally cross-checked with the exhaustive solver, which also counts
+  // every winning sequence.
+  const exhaustive = Math.pow(countSynapses(board), level.taps) <= 200_000;
+  const result = exhaustive ? solveBoard(board, level.taps) : null;
+  if (result && result.minTaps !== level.taps) {
+    fail(`exhaustive solver disagrees: minimum is ${result.minTaps}`);
   }
   if (level.solution.length > level.taps) {
     fail('stored solution uses more taps than allowed');
@@ -59,14 +68,15 @@ for (const level of LEVELS) {
     fail(`stored solution contains ${loops} looping beam(s)`);
   }
   const storedIds = level.solution.map(([r, c]) => nodeId(r, c)).join(',');
-  if (!result.solutions.some((s) => s.join(',') === storedIds)) {
+  if (result && !result.solutions.some((s) => s.join(',') === storedIds)) {
     fail('solver did not list the stored solution');
   }
 
   if (verbose) {
     console.log(
       `Level ${currentLevel}\n  ok - synapses: ${countSynapses(board)}, tappable: ${getTappableIds(board).length}, ` +
-        `winning sequences: ${result.solutions.length} of ${result.sequencesTried} tried`,
+        `states searched: ${minimum.statesExpanded}` +
+        (result ? `, winning sequences: ${result.solutions.length} of ${result.sequencesTried} tried` : ''),
     );
   }
 }
