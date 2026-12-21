@@ -45,6 +45,16 @@ Derleme Expo'nun bulut sunucularında (EAS) yapılır, Mac gerekmez. Gerekenler:
    İlk seferde Apple ID ile giriş istenir. EAS sertifikaları ve provisioning profilini kendisi oluşturur, App Store Connect'te uygulama kaydı yoksa onu da açar.
 4. Derleme Apple'ın işlemesinden geçince (genelde 10–30 dakika) App Store Connect → TestFlight sekmesinde görünür. Kendini dahili test kullanıcısı olarak ekleyip iPhone'daki TestFlight uygulamasından kur.
 
+### GitHub Actions ile otomatik gönderim
+
+`.github/workflows/testflight.yml` kontrolleri (tip kontrolü, testler, bölüm doğrulama) çalıştırır, sonra iOS derlemesini EAS'ta başlatıp TestFlight'a gönderir. GitHub'daki **Actions → iOS TestFlight → Run workflow** ile ya da `v1.0.1` gibi bir etiket (tag) göndererek tetiklenir. Önce şunlar gerekir:
+
+1. Yukarıdaki 1–3. adımları bir kez elle yap: `eas init` (ve `app.json`'daki `projectId` değişikliğini commit'le) ve ilk `eas build ... --auto-submit` (Apple girişi ve sertifikalar ilk seferde etkileşimli kurulur; otomasyon bunları EAS'tan okur).
+2. https://expo.dev/accounts/[hesabın]/settings/access-tokens adresinden bir erişim anahtarı (access token) oluştur.
+3. GitHub'da **Settings → Secrets and variables → Actions** altına `EXPO_TOKEN` adıyla ekle.
+
+Derleme EAS'ta sürer; akış kuyruğa atıp biter. İlerlemeyi expo.dev'de ve App Store Connect → TestFlight'ta izlersin.
+
 Notlar:
 
 - Paket kimliği `com.rosynapse.game`. Apple'da bu kimlik başkasına aitse `app.json` içinde `ios.bundleIdentifier` değerini değiştir (örneğin `com.adin.rosynapse`).
