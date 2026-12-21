@@ -64,7 +64,9 @@ Notlar:
 
 ## Bölüm doğrulama
 
-200 bölümün hepsi kaba kuvvet çözücüyle doğrulanır. Her bölüm tetikleme sınırı içinde çözülebilir ve bu sınır gereken en az dokunuş sayısına eşittir. Kayıtlı çözüm tahtayı temizler ve hiçbir ışın sonsuz döngüye girmez.
+250 bölümün hepsi çözücüyle doğrulanır. Her bölüm tetikleme sınırı içinde çözülebilir ve bu sınır gereken en az dokunuş sayısına eşittir. Kayıtlı çözüm tahtayı temizler ve hiçbir ışın sonsuz döngüye girmez.
+
+Çözücü (`findMinTaps`) aynı konuma farklı sırayla varan dokunuşları birleştirir; bu yüzden 9×9 tahtada 5 dokunuşluk bir bölüm bile kanıtlanabilir. Küçük tahtalar ayrıca tüm dokunuş dizilerini deneyen kaba kuvvet çözücüyle (`solveBoard`) çapraz kontrol edilir. 9×9 ve 5 dokunuşlu bölümlerin kanıtı birkaç saniye sürer; tüm doğrulama yaklaşık bir buçuk dakikadır.
 
 Betik yalnızca hataları ve bir özet yazar; her bölüm için bir satır görmek için `npm run verify-levels -- --verbose`.
 
@@ -74,12 +76,13 @@ npm run verify-levels
 
 ## Bölümler
 
-200 bölüm, 8 bölümde (chapter) toplanır; her bölüm 25 seviyedir ve sonuncusu o bölümün finalidir (seçim ekranında tam genişlikte gösterilir).
+250 bölüm, 10 bölümde (chapter) toplanır; her bölüm 25 seviyedir ve sonuncusu o bölümün finalidir (seçim ekranında tam genişlikte gösterilir).
 
 - **1–75:** Elle ayarlanmış öğretici ve ilk üç bölüm (`src/data/levels.ts`). Prizma 61. seviyede tanıtılır.
 - **76–200:** Üretilmiş bölümler (`src/data/generatedLevels.ts`). Bir arama betiği gerçek oyun motoruyla tahtaları puanlayarak üretti. Zorluk bölümden bölüme artar (22 sinapstan finalde 28'e); her bölümde araya kolay "nefes" seviyeleri ve sonda zor bir final konur. Elenen adaylar: birden fazla kazanan sırası olanlar, çözümde kullanılmayan ayna ya da prizması olanlar, dönen sinapsı doğrudan dokunuşla patlatanlar ve başka bir bölümün döndürülmüş ya da yansıtılmış kopyası olanlar.
 - Üretilmiş bölümlerin başlığı bölüm adı ve sırasıdır; ipucu tahtanın gerçek içeriğinden (sinaps, ayna, prizma, dönen sinaps sayısı) üretilir (`src/data/levelText.ts`).
-- Tahta en fazla 7×7, tetikleme hakkı en fazla 3'tür.
+- **201–250:** Büyük tahtalar (`src/data/generatedLevels.ts`). 9. bölüm 8×8 tahtada 3–4 dokunuş, 10. bölüm 9×9 tahtada 3–5 dokunuş içerir. Bu bölümler başka bir arama betiğiyle bulundu (ışın araması ile aday bulur, kesin kanıtı yalnızca finalistlere uygular). Eski bölümlerden farklı olarak kazanan dokunuş sırasının tek olması şartı aranmadı: yalnızca dokunuş sınırının gereken en az sayıya eşit olduğu kanıtlandı.
+- Tahta en fazla 9×9, tetikleme hakkı en fazla 5'tir. 9×9'da hücreler küçük telefonlarda yaklaşık 35–39 punto olur; oyun ekranı bu yüzden büyük tahtalarda çerçeveyi inceltir.
 
 ## Testler
 
@@ -99,7 +102,7 @@ src/types/                  ortak tipler
 src/engine/gameEngine.ts    saf oyun motoru (ışın izleme, dalgalar, çözücü)
 src/engine/*.test.ts        motor birim testleri
 src/data/levels.ts          elle yazılmış 75 bölüm + üretilmişlerin birleştirilmesi
-src/data/generatedLevels.ts üretilmiş bölümler 76-200 (sıkıştırılmış biçim)
+src/data/generatedLevels.ts üretilmiş bölümler 76-250 (sıkıştırılmış biçim)
 src/data/chapters.ts        bölüm (chapter) adları ve yardımcıları
 src/data/levelText.ts       üretilmiş bölümlerin başlık ve ipucu metinleri
 src/data/*.test.ts          bölüm verisi testleri

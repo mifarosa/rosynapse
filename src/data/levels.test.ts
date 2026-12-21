@@ -84,8 +84,8 @@ describe('levels', () => {
         for (const [row, col] of level.solution) {
           assert.equal(board.nodes[nodeId(row, col)].kind, 'emitter', 'solution taps a rotator directly');
         }
-        assert.ok(board.size <= 7);
-        assert.ok(level.taps <= 3);
+        assert.ok(board.size <= 9);
+        assert.ok(level.taps <= 5);
       });
     }
   });

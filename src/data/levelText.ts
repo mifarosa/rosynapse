@@ -45,14 +45,32 @@ export function describeGeneratedLevel(levelId: number, layout: string, taps: nu
             ],
             levelId,
           )
-        : pick(
+        : taps === 3
+        ? pick(
             [
               `Üç tetik, ${synapses} sinaps. Her zincir bir sonrakine yol açmalı.`,
-              `${synapses} sinaps, üç tetik; doğru sıra tek.`,
+              `${synapses} sinaps, üç tetik; en az üç dokunuş gerekir.`,
               `Üç kıvılcım: erken ateşlenen zincir sonrakini hazırlar.`,
             ],
             levelId,
-          );
+          )
+        : taps === 4
+          ? pick(
+              [
+                `Dört tetik, ${synapses} sinaps. Her dokunuş bir sonrakini hazırlamalı.`,
+                `${synapses} sinaps, dört tetik: planı baştan kur.`,
+                `Dört kıvılcım hakkın var; hepsine ihtiyacın olacak.`,
+              ],
+              levelId,
+            )
+          : pick(
+              [
+                `Beş tetik, ${synapses} sinaps. Zincirleri sırayla düşün.`,
+                `${synapses} sinaps ve beş kıvılcım: sıra her şey.`,
+                `Beş dokunuş hakkın var; hepsine ihtiyacın olacak.`,
+              ],
+              levelId,
+            );
 
   let detail = '';
   if (prisms > 0) {

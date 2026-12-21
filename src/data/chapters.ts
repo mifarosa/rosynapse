@@ -12,6 +12,8 @@ export const CHAPTER_NAMES: readonly string[] = [
   'Kızıl Ağ',
   'Cam Saray',
   'Mercan Fırtınası',
+  'Altın Kafes',
+  'Derin Nöron',
   'Sonsuz Ağ',
 ];
 

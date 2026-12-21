@@ -55,12 +55,14 @@ describe('describeGeneratedLevel', () => {
   test('hints reflect the tap count and the chapter finale', () => {
     assert.match(describeGeneratedLevel(76, BOARD, 2).hint, /iki|İki/);
     assert.match(describeGeneratedLevel(76, BOARD, 3).hint, /üç|Üç/);
+    assert.match(describeGeneratedLevel(76, BOARD, 4).hint, /dört|Dört/);
+    assert.match(describeGeneratedLevel(76, BOARD, 5).hint, /beş|Beş/);
     assert.match(describeGeneratedLevel(100, BOARD, 1).hint, /^Bölüm finali\./);
   });
 
   test('every hint stays within the hint area', () => {
-    for (let id = 76; id <= 200; id += 1) {
-      for (const taps of [1, 2, 3]) {
+    for (let id = 76; id <= 250; id += 1) {
+      for (const taps of [1, 2, 3, 4, 5]) {
         assert.ok(describeGeneratedLevel(id, BOARD, taps).hint.length <= 120);
       }
     }

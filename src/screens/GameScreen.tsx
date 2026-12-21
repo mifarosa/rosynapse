@@ -30,6 +30,9 @@ import { playComboNote, playEffect } from '../utils/sound';
 
 type Phase = 'idle' | 'running' | 'won' | 'lost';
 
+/** Boards at least this large use the compact frame. */
+const BIG_BOARD_SIZE = 8;
+
 interface NodeDisplay {
   exploded: boolean;
   hits: number;
@@ -122,7 +125,11 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
   const resetPulse = useRef(new Animated.Value(0)).current;
 
   // Board geometry -----------------------------------------------------------
-  const boardSize = Math.max(0, Math.floor(Math.min(boardArea.width - 24, boardArea.height - 8)));
+  // Big boards (8x8, 9x9) get a thinner frame and let the board area bleed into the screen
+  // padding, so cells stay as large as possible.
+  const compact = initialBoard.size >= BIG_BOARD_SIZE;
+  const framePad = compact ? 4 : 7;
+  const boardSize = Math.max(0, Math.floor(Math.min(boardArea.width - 2 * framePad - 10, boardArea.height - 8)));
   const cell = initialBoard.size > 0 ? boardSize / initialBoard.size : 0;
 
   const toPixel = useCallback(
@@ -448,9 +455,9 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
         </Animated.View>
       </View>
 
-      <View style={styles.boardArea} onLayout={onBoardLayout}>
+      <View style={[styles.boardArea, compact && styles.boardAreaBleed]} onLayout={onBoardLayout}>
         {boardSize > 0 ? (
-          <View style={[styles.boardFrame, { width: boardSize + 16, height: boardSize + 16 }]}>
+          <View style={[styles.boardFrame, { padding: framePad, width: boardSize + 2 * framePad + 2, height: boardSize + 2 * framePad + 2 }]}>
             <View key={attempt} style={{ width: boardSize, height: boardSize }}>
               {gridLines}
               {initialBoard.order.map((id) => {
@@ -625,6 +632,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 8,
+  },
+  boardAreaBleed: {
+    marginHorizontal: -10,
   },
   boardFrame: {
     padding: 7,
