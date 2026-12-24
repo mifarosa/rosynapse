@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
 import { CHAPTER_SIZE } from '../data/chapters';
-import { buildListItems, computeOffsets, itemIndexOfLevel } from './levelList';
+import { buildListItems, clampStartIndex, computeOffsets, itemIndexOfLevel } from './levelList';
 
 describe('buildListItems', () => {
   test('a complete chapter is a header, 8 rows of 3 and a wide finale row', () => {
@@ -63,5 +63,27 @@ describe('itemIndexOfLevel and computeOffsets', () => {
     assert.equal(offsets[2], 150);
     // Per chapter: 1 header + 8 rows + 1 wide row.
     assert.equal(offsets[offsets.length - 1], 2 * (50 + 8 * 100 + 70));
+  });
+});
+
+describe('clampStartIndex', () => {
+  // Five items of height 100: offsets 0..400, total 500.
+  const offsets = [0, 100, 200, 300, 400, 500];
+
+  test('keeps an index whose offset can reach the top', () => {
+    assert.equal(clampStartIndex(offsets, 2, 300), 2);
+  });
+
+  test('moves up so the list never scrolls past its end', () => {
+    // Max offset is 500 - 300 = 200, so index 4 (offset 400) falls back to 2.
+    assert.equal(clampStartIndex(offsets, 4, 300), 2);
+  });
+
+  test('counts the bottom padding as scrollable content', () => {
+    assert.equal(clampStartIndex(offsets, 4, 300, 100), 3);
+  });
+
+  test('opens at the top when everything fits on screen', () => {
+    assert.equal(clampStartIndex(offsets, 3, 900), 0);
   });
 });

@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef } from 'react';
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,7 +8,7 @@ import { LEVELS } from '../data/levels';
 import { COLORS, FONTS } from '../theme';
 import type { LevelDef, ProgressData } from '../types';
 import { useStageSize } from '../utils/layout';
-import { buildListItems, computeOffsets, itemIndexOfLevel, type ListItem } from '../utils/levelList';
+import { buildListItems, clampStartIndex, computeOffsets, itemIndexOfLevel, type ListItem } from '../utils/levelList';
 import { isLevelCompleted, isLevelUnlocked, nextLevelIndex } from '../utils/storage';
 
 interface LevelSelectScreenProps {
@@ -20,6 +20,8 @@ interface LevelSelectScreenProps {
 const COLUMNS = 3;
 const GAP = 14;
 const HEADER_HEIGHT = 56;
+/** Empty space below the last row of the list. */
+const LIST_BOTTOM_PADDING = 24;
 
 interface TileProps {
   level: LevelDef;
@@ -100,10 +102,19 @@ export function LevelSelectScreen({ progress, onSelect, onBack }: LevelSelectScr
     [items, tileHeight, wideHeight],
   );
   // Open the list at the row of the level the player should play next.
-  const startItem = useMemo(
+  const desiredItem = useMemo(
     () => Math.max(0, itemIndexOfLevel(items, nextLevelIndex(progress, LEVELS.length)) - 1),
     // Only evaluated when the screen opens; later progress changes must not move the list.
     [items],
+  );
+  // The list is mounted once its height is known, so the start row can be clamped to a
+  // reachable scroll position (otherwise the last chapters open with a blank gap on top).
+  const [listHeight, setListHeight] = useState(0);
+  const startItem = useMemo(
+    () => (listHeight > 0 ? clampStartIndex(offsets, desiredItem, listHeight, LIST_BOTTOM_PADDING) : 0),
+    // Frozen at the first measurement; a later banner must not re-open the list elsewhere.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [listHeight > 0, offsets, desiredItem],
   );
 
   const getItemLayout = useCallback(
@@ -179,21 +190,31 @@ export function LevelSelectScreen({ progress, onSelect, onBack }: LevelSelectScr
         <Text style={styles.subtitle}>BÖLÜM SEÇ</Text>
       </View>
 
-      <FlatList
-        data={items}
-        extraData={progress}
-        keyExtractor={(item) => item.key}
-        renderItem={renderItem}
-        getItemLayout={getItemLayout}
-        initialScrollIndex={startItem}
-        initialNumToRender={14}
-        windowSize={9}
-        maxToRenderPerBatch={10}
-        removeClippedSubviews
-        showsVerticalScrollIndicator={false}
-        style={[styles.scroll, { width: contentWidth }]}
-        contentContainerStyle={{ paddingBottom: 24 }}
-      />
+      <View
+        style={styles.scroll}
+        onLayout={(event) => {
+          const height = event.nativeEvent.layout.height;
+          setListHeight((current) => (current > 0 ? current : height));
+        }}
+      >
+        {listHeight > 0 ? (
+          <FlatList
+            data={items}
+            extraData={progress}
+            keyExtractor={(item) => item.key}
+            renderItem={renderItem}
+            getItemLayout={getItemLayout}
+            initialScrollIndex={startItem}
+            initialNumToRender={14}
+            windowSize={9}
+            maxToRenderPerBatch={10}
+            removeClippedSubviews
+            showsVerticalScrollIndicator={false}
+            style={[styles.scroll, { width: contentWidth }]}
+            contentContainerStyle={{ paddingBottom: LIST_BOTTOM_PADDING }}
+          />
+        ) : null}
+      </View>
       <View style={{ paddingBottom: insets.bottom }}>
         <AdBanner />
       </View>

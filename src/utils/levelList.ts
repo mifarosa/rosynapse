@@ -59,3 +59,19 @@ export function computeOffsets(items: readonly ListItem[], heights: ItemHeights)
   offsets.push(acc);
   return offsets;
 }
+
+/**
+ * Clamps the item the list should open at so that its offset is reachable: a list cannot
+ * scroll past `total - viewport`. Opening further down makes the platform clamp the scroll
+ * position while the virtualized list renders only from the requested item, which leaves
+ * blank space above it. Returns the largest index <= `desired` that can sit at the top.
+ */
+export function clampStartIndex(offsets: readonly number[], desired: number, viewportHeight: number, bottomPadding = 0): number {
+  const total = offsets[offsets.length - 1] + bottomPadding;
+  const maxOffset = Math.max(0, total - viewportHeight);
+  let index = Math.max(0, Math.min(desired, offsets.length - 2));
+  while (index > 0 && offsets[index] > maxOffset) {
+    index -= 1;
+  }
+  return index;
+}
