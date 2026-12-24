@@ -1,9 +1,11 @@
 import { memo, useRef } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AdBanner } from '../ads';
 import { RoSynapseLogo } from '../components/RoSynapseLogo';
-import { LEVELS } from '../data/levels';
+import { CHAPTERS, LEVELS } from '../data/levels';
+import { useStageSize } from '../utils/layout';
 import { COLORS, FONTS } from '../theme';
 import type { LevelDef, ProgressData } from '../types';
 import { isLevelCompleted, isLevelUnlocked } from '../utils/storage';
@@ -77,7 +79,7 @@ const LevelTile = memo(LevelTileBase);
 
 export function LevelSelectScreen({ progress, onSelect, onBack }: LevelSelectScreenProps) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useStageSize();
   const contentWidth = Math.min(width, 520) - 40;
   const tileSize = Math.floor((contentWidth - GAP * (COLUMNS - 1)) / COLUMNS);
   const completed = LEVELS.filter((level) => isLevelCompleted(progress, level.id)).length;
@@ -98,20 +100,44 @@ export function LevelSelectScreen({ progress, onSelect, onBack }: LevelSelectScr
         <Text style={styles.subtitle}>BÖLÜM SEÇ</Text>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.grid, { width: contentWidth, paddingBottom: insets.bottom + 32 }]} style={styles.scroll}>
-        {LEVELS.map((level, index) => (
-          <View key={level.id} style={{ marginRight: index % COLUMNS === COLUMNS - 1 ? 0 : GAP, marginBottom: GAP }}>
-            <LevelTile
-              level={level}
-              index={index}
-              size={tileSize}
-              unlocked={isLevelUnlocked(progress, level.id)}
-              completed={isLevelCompleted(progress, level.id)}
-              onSelect={onSelect}
-            />
-          </View>
-        ))}
+      <ScrollView style={styles.scroll} contentContainerStyle={{ width: contentWidth, paddingBottom: 24 }}>
+        {CHAPTERS.map((chapter, chapterIndex) => {
+          const levels = LEVELS.filter((level) => level.id >= chapter.from && level.id <= chapter.to);
+          const done = levels.filter((level) => isLevelCompleted(progress, level.id)).length;
+          const open = isLevelUnlocked(progress, chapter.from);
+          return (
+            <View key={chapter.title} style={styles.chapter}>
+              <View style={styles.chapterHeader}>
+                <Text style={[styles.chapterIndex, !open && styles.chapterLocked]}>{String(chapterIndex + 1).padStart(2, '0')}</Text>
+                <View style={styles.chapterText}>
+                  <Text style={[styles.chapterTitle, !open && styles.chapterLocked]}>{chapter.title}</Text>
+                  <Text style={styles.chapterSubtitle}>{chapter.subtitle}</Text>
+                </View>
+                <Text style={styles.chapterCount}>
+                  {done}/{levels.length}
+                </Text>
+              </View>
+              <View style={styles.grid}>
+                {levels.map((level, i) => (
+                  <View key={level.id} style={{ marginRight: i % COLUMNS === COLUMNS - 1 ? 0 : GAP, marginBottom: GAP }}>
+                    <LevelTile
+                      level={level}
+                      index={level.id - 1}
+                      size={tileSize}
+                      unlocked={isLevelUnlocked(progress, level.id)}
+                      completed={isLevelCompleted(progress, level.id)}
+                      onSelect={onSelect}
+                    />
+                  </View>
+                ))}
+              </View>
+            </View>
+          );
+        })}
       </ScrollView>
+      <View style={{ paddingBottom: insets.bottom }}>
+        <AdBanner />
+      </View>
     </View>
   );
 }
@@ -159,7 +185,50 @@ const styles = StyleSheet.create({
     letterSpacing: 5,
   },
   scroll: {
-    flexGrow: 0,
+    flex: 1,
+  },
+  chapter: {
+    marginBottom: 10,
+  },
+  chapterHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.gridLine,
+  },
+  chapterIndex: {
+    color: COLORS.neonRose,
+    fontFamily: FONTS.display,
+    fontWeight: FONTS.displayWeight,
+    fontSize: 26,
+    width: 44,
+  },
+  chapterText: {
+    flex: 1,
+  },
+  chapterTitle: {
+    color: COLORS.text,
+    fontFamily: FONTS.label,
+    fontWeight: '600',
+    fontSize: 15,
+    letterSpacing: 1,
+  },
+  chapterSubtitle: {
+    color: COLORS.textFaint,
+    fontFamily: FONTS.body,
+    fontSize: 12,
+    marginTop: 2,
+  },
+  chapterCount: {
+    color: COLORS.textMuted,
+    fontFamily: FONTS.label,
+    fontSize: 12,
+    letterSpacing: 1,
+  },
+  chapterLocked: {
+    color: COLORS.textFaint,
   },
   grid: {
     flexDirection: 'row',

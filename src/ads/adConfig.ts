@@ -1,0 +1,27 @@
+/**
+ * AdMob configuration.
+ *
+ * Replace the `null` values with your own ad unit ids from https://apps.admob.com
+ * (and the app ids in app.json -> plugins -> react-native-google-mobile-ads).
+ * While a value is `null`, or in development builds, Google's official test
+ * units are used so you never serve real ads to yourself by accident.
+ */
+export const AD_UNITS: Record<'ios' | 'android', { banner: string | null; interstitial: string | null; rewarded: string | null }> = {
+  ios: {
+    banner: null,
+    interstitial: null,
+    rewarded: null,
+  },
+  android: {
+    banner: null,
+    interstitial: null,
+    rewarded: null,
+  },
+};
+
+/** Interstitials never appear before this level has been cleared. */
+export const INTERSTITIAL_MIN_LEVEL = 4;
+/** Level clears between two interstitials. */
+export const INTERSTITIAL_EVERY_N_CLEARS = 3;
+/** Minimum time between two interstitials (ms). */
+export const INTERSTITIAL_MIN_INTERVAL_MS = 120_000;

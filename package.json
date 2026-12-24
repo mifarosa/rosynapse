@@ -9,20 +9,28 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
-    "verify-levels": "tsx scripts/verify-levels.ts"
+    "verify-levels": "tsx scripts/verify-levels.ts",
+    "web": "expo start --web",
+    "build:pwa": "node scripts/build-pwa.mjs"
   },
   "dependencies": {
+    "@expo/metro-runtime": "~58.0.18",
     "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.1",
     "expo-audio": "~58.0.12",
+    "expo-constants": "~58.0.16",
     "expo-haptics": "~58.0.8",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
+    "expo-tracking-transparency": "~58.1.0",
     "react": "19.3.0",
+    "react-dom": "^19.3.0",
     "react-native": "0.88.1",
+    "react-native-google-mobile-ads": "^17.6.1",
     "react-native-safe-area-context": "~5.11.1",
-    "react-native-svg": "15.16.0"
+    "react-native-svg": "15.16.0",
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",

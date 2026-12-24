@@ -3,12 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { initAds, onLevelCleared, showInterstitialIfDue } from './src/ads';
 import { Backdrop } from './src/components/Backdrop';
 import { LEVEL_COUNT } from './src/data/levels';
 import { GameScreen } from './src/screens/GameScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LevelSelectScreen } from './src/screens/LevelSelectScreen';
 import { COLORS } from './src/theme';
+import { MAX_STAGE_WIDTH } from './src/utils/layout';
 import type { ProgressData, ScreenName, SettingsData } from './src/types';
 import { selectionHaptic, setHapticsEnabled } from './src/utils/haptics';
 import { initSound, playEffect, setSoundEnabled } from './src/utils/sound';
@@ -45,7 +47,12 @@ export default function App() {
       setHapticsEnabled(savedSettings.haptics);
     });
     initSound().catch((error) => console.warn('[sound] init failed', error));
+    // Consent + ad SDK start after the first frame so the intro is never blocked.
+    const adsTimer = setTimeout(() => {
+      initAds().catch((error) => console.warn('[ads] init failed', error));
+    }, 1500);
     return () => {
+      clearTimeout(adsTimer);
       alive = false;
     };
   }, []);
@@ -97,6 +104,7 @@ export default function App() {
       saveProgress(next);
       return next;
     });
+    onLevelCleared(levelId);
   }, []);
 
   const completedCount = Object.keys(progress.completed).filter((key) => isLevelCompleted(progress, Number(key))).length;
@@ -157,7 +165,9 @@ export default function App() {
               }}
               onNextLevel={() => {
                 playEffect('click');
-                navigate('game', Math.min(LEVEL_COUNT - 1, levelIndex + 1));
+                const next = Math.min(LEVEL_COUNT - 1, levelIndex + 1);
+                // Interstitials only appear at this natural break, never mid-level.
+                showInterstitialIfDue().finally(() => navigate('game', next));
               }}
               onComplete={handleComplete}
             />
@@ -175,5 +185,8 @@ const styles = StyleSheet.create({
   },
   screen: {
     flex: 1,
+    width: '100%',
+    maxWidth: MAX_STAGE_WIDTH,
+    alignSelf: 'center',
   },
 });

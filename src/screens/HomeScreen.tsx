@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { canShowPrivacyOptions, showPrivacyOptions, useAdsReady } from '../ads';
 import { NeonButton } from '../components/NeonButton';
 import { RoSynapseLogo } from '../components/RoSynapseLogo';
+import { useStageSize } from '../utils/layout';
 import { COLORS, FONTS } from '../theme';
 import type { SettingsData } from '../types';
 
@@ -41,8 +43,9 @@ export function HomeScreen({
   onToggleHaptics,
 }: HomeScreenProps) {
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useStageSize();
   const [rulesOpen, setRulesOpen] = useState(false);
+  const adsReady = useAdsReady();
   const menuAnim = useRef(new Animated.Value(playIntro ? 0 : 1)).current;
   const fontSize = Math.min(46, Math.floor((width - 40) / 10.6));
 
@@ -95,6 +98,11 @@ export function HomeScreen({
             <Text style={styles.toggleText}>TİTREŞİM {settings.haptics ? 'AÇIK' : 'KAPALI'}</Text>
           </Pressable>
         </View>
+        {adsReady && canShowPrivacyOptions() ? (
+          <Pressable accessibilityRole="button" onPress={showPrivacyOptions} hitSlop={8} style={styles.privacy}>
+            <Text style={styles.privacyText}>GİZLİLİK TERCİHLERİ</Text>
+          </Pressable>
+        ) : null}
       </Animated.View>
 
       <Modal visible={rulesOpen} transparent animationType="fade" onRequestClose={() => setRulesOpen(false)}>
@@ -166,6 +174,16 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.body,
     fontSize: 12,
     letterSpacing: 1,
+  },
+  privacy: {
+    alignSelf: 'center',
+    marginTop: 14,
+  },
+  privacyText: {
+    color: COLORS.textFaint,
+    fontFamily: FONTS.label,
+    fontSize: 11,
+    letterSpacing: 2,
   },
   toggles: {
     flexDirection: 'row',

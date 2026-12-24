@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, Line } from 'react-native-svg';
 
+import { ADS_SUPPORTED, showRewardedForHint, useAdsReady } from '../ads';
 import { BeamFx, ExplosionFx, type PixelPoint } from '../components/Effects';
 import { NeonButton } from '../components/NeonButton';
 import { SynapseNodeView } from '../components/SynapseNodeView';
@@ -19,11 +20,13 @@ import {
   countSynapses,
   createBoard,
   isTappable,
+  nodeId,
   runChain,
+  solveBoard,
 } from '../engine/gameEngine';
 import { BEAM_TRAVEL_MS, COLORS, FONTS, WAVE_MS } from '../theme';
 import type { BeamTrace, BoardState, ChainResult, ChainWave, GridPos } from '../types';
-import { comboHaptic, failHaptic, selectionHaptic, successHaptic, tapHaptic } from '../utils/haptics';
+import { comboHaptic, failHaptic, selectionHaptic, successHaptic, tapHaptic, warningHaptic } from '../utils/haptics';
 import { playComboNote, playEffect } from '../utils/sound';
 
 type Phase = 'idle' | 'running' | 'won' | 'lost';
@@ -43,6 +46,8 @@ interface ExplosionItem {
   x: number;
   y: number;
   color: string;
+  /** Effect size in px (defaults to one cell). */
+  size?: number;
 }
 
 interface GameScreenProps {
@@ -95,6 +100,11 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
     [display, initialBoard],
   );
   const [boardArea, setBoardArea] = useState({ width: 0, height: 0 });
+  const [hintId, setHintId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [floatCombo, setFloatCombo] = useState(0);
+  const adsReady = useAdsReady();
 
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const fxId = useRef(0);
@@ -105,6 +115,8 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
   const comboPop = useRef(new Animated.Value(0)).current;
   const overlayAnim = useRef(new Animated.Value(0)).current;
   const resetPulse = useRef(new Animated.Value(0)).current;
+  const shake = useRef(new Animated.Value(0)).current;
+  const floatAnim = useRef(new Animated.Value(0)).current;
 
   // Board geometry -----------------------------------------------------------
   const boardSize = Math.max(0, Math.floor(Math.min(boardArea.width - 24, boardArea.height - 8)));
@@ -238,6 +250,22 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
       comboHaptic(wave.index);
       bumpCombo(runningCombo);
 
+      // Big chains get louder visuals: a floating multiplier and a growing screen shake.
+      if (runningCombo >= 3) {
+        setFloatCombo(runningCombo);
+        floatAnim.setValue(0);
+        Animated.timing(floatAnim, { toValue: 1, duration: 650, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      }
+      if (wave.index >= 3) {
+        const amplitude = Math.min(7, 1.5 + wave.index * 0.8);
+        Animated.sequence([
+          Animated.timing(shake, { toValue: amplitude, duration: 35, useNativeDriver: true }),
+          Animated.timing(shake, { toValue: -amplitude, duration: 50, useNativeDriver: true }),
+          Animated.timing(shake, { toValue: amplitude * 0.5, duration: 45, useNativeDriver: true }),
+          Animated.timing(shake, { toValue: 0, duration: 40, useNativeDriver: true }),
+        ]).start();
+      }
+
       const mirrorSoundUsed = { value: false };
       wave.beams.forEach((beam) => playBeamSideEffects(beam, mirrorSoundUsed));
 
@@ -257,7 +285,7 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
       }
 
     },
-    [bumpCombo, playBeamSideEffects, schedule, toPixel],
+    [bumpCombo, floatAnim, playBeamSideEffects, schedule, shake, toPixel],
   );
 
   const finishChain = useCallback(
@@ -285,6 +313,15 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
             }),
           ]);
         }
+        // Celebration bursts from the centre of the board.
+        const centre = boardSize / 2;
+        [COLORS.neonRose, COLORS.roseGold, COLORS.coral].forEach((color, i) => {
+          schedule(i * 140, () => {
+            fxId.current += 1;
+            const id = fxId.current;
+            setExplosions((list) => [...list, { id, x: centre, y: centre, color, size: boardSize * (0.35 + i * 0.12) }]);
+          });
+        });
         playEffect('win');
         successHaptic();
         setPhase('won');
@@ -303,7 +340,7 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
       }
       setPhase('idle');
     },
-    [level.id, onComplete, overlayAnim, schedule, toPixel],
+    [boardSize, level.id, onComplete, overlayAnim, schedule, toPixel],
   );
 
   const handleNodePress = useCallback(
@@ -311,6 +348,8 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
       if (phase !== 'idle' || tapsLeft <= 0 || !isTappable(boardRef.current, id)) {
         return;
       }
+      setHintId(null);
+      setNotice(null);
       const result = runChain(boardRef.current, id);
       const tapsAfter = tapsLeft - 1;
       tapsUsedRef.current += 1;
@@ -345,11 +384,56 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
     setExplosions([]);
     setTapsLeft(level.taps);
     setCombo(0);
+    setHintId(null);
+    setNotice(null);
     setPhase('idle');
     overlayAnim.setValue(0);
     playEffect('reset');
     selectionHaptic();
-  }, [clearTimers, initialBoard, level.taps, overlayAnim, totalSynapses]);
+  }, [clearTimers, initialBoard, level.taps, overlayAnim]);
+
+  // Hints ----------------------------------------------------------------------
+  const revealHint = useCallback(() => {
+    const result = solveBoard(boardRef.current, tapsLeft);
+    if (result.solutions.length === 0) {
+      setNotice('Bu durumdan çıkış yok. Sıfırla ve baştan dene.');
+      warningHaptic();
+      return;
+    }
+    setHintId(result.solutions[0][0]);
+    setNotice('Parlayan sinapsla başla.');
+    playEffect('mirror');
+    selectionHaptic();
+  }, [tapsLeft]);
+
+  const handleHint = useCallback(async () => {
+    if (phase !== 'idle' || hintBusy) {
+      return;
+    }
+    if (ADS_SUPPORTED && adsReady) {
+      setHintBusy(true);
+      const outcome = await showRewardedForHint();
+      setHintBusy(false);
+      if (outcome === 'dismissed') {
+        setNotice('İpucu için reklamı sonuna kadar izlemelisin.');
+        return;
+      }
+    }
+    revealHint();
+  }, [adsReady, hintBusy, phase, revealHint]);
+
+  // Tutorial: on the very first level, point at the right synapse if the player hesitates.
+  useEffect(() => {
+    if (level.id !== 1 || level.solution.length === 0) {
+      return;
+    }
+    const [row, col] = level.solution[0];
+    schedule(3200, () => {
+      if (tapsUsedRef.current === 0) {
+        setHintId(nodeId(row, col));
+      }
+    });
+  }, [attempt, level.id, level.solution, schedule]);
 
   const onBoardLayout = useCallback((event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -424,7 +508,7 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
 
       <View style={styles.boardArea} onLayout={onBoardLayout}>
         {boardSize > 0 ? (
-          <View style={[styles.boardFrame, { width: boardSize + 16, height: boardSize + 16 }]}>
+          <Animated.View style={[styles.boardFrame, { width: boardSize + 16, height: boardSize + 16, transform: [{ translateX: shake }] }]}>
             <View key={attempt} style={{ width: boardSize, height: boardSize }}>
               {gridLines}
               {initialBoard.order.map((id) => {
@@ -440,6 +524,8 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
                     flashCount={mirrorFlash[id] ?? 0}
                     breath={breath}
                     interactive={phase === 'idle'}
+                    introDelay={attempt === 0 ? 120 + (node.row + node.col) * 45 : (node.row + node.col) * 18}
+                    hinted={hintId === id}
                     onPress={handleNodePress}
                   />
                 );
@@ -449,24 +535,48 @@ export function GameScreen({ levelIndex, onBack, onNextLevel, onHome, onComplete
                   <BeamFx key={beam.id} id={beam.id} points={beam.points} thickness={Math.max(2, cell * 0.05)} onDone={removeBeam} />
                 ))}
                 {explosions.map((fx) => (
-                  <ExplosionFx key={fx.id} id={fx.id} x={fx.x} y={fx.y} size={cell} color={fx.color} onDone={removeExplosion} />
+                  <ExplosionFx key={fx.id} id={fx.id} x={fx.x} y={fx.y} size={fx.size ?? cell} color={fx.color} onDone={removeExplosion} />
                 ))}
+                {floatCombo >= 3 ? (
+                  <Animated.Text
+                    style={[
+                      styles.floatCombo,
+                      {
+                        width: boardSize,
+                        top: boardSize / 2 - 40,
+                        opacity: floatAnim.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+                        transform: [
+                          { translateY: floatAnim.interpolate({ inputRange: [0, 1], outputRange: [10, -30] }) },
+                          { scale: floatAnim.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0.6, 1.15, 1] }) },
+                        ],
+                      },
+                    ]}
+                  >
+                    ×{floatCombo}
+                  </Animated.Text>
+                ) : null}
               </View>
             </View>
-          </View>
+          </Animated.View>
         ) : null}
       </View>
 
-      <Text style={[styles.status, phase === 'lost' && styles.statusLost]}>{statusText}</Text>
+      <Text style={[styles.status, phase === 'lost' && styles.statusLost, notice !== null && phase === 'idle' && styles.statusNotice]}>
+        {notice !== null && phase === 'idle' ? notice : statusText}
+      </Text>
 
-      <Animated.View style={[styles.bottom, { transform: [{ scale: resetGlow }] }]}>
+      <View style={styles.bottom}>
         <NeonButton
-          label="SIFIRLA"
-          variant={phase === 'lost' ? 'primary' : 'secondary'}
-          onPress={handleReset}
-          style={styles.resetButton}
+          label={hintBusy ? '...' : ADS_SUPPORTED && adsReady ? 'İPUCU ▶' : 'İPUCU'}
+          variant="ghost"
+          disabled={phase !== 'idle' || hintBusy}
+          onPress={handleHint}
+          style={styles.hintButton}
         />
-      </Animated.View>
+        <Animated.View style={[styles.resetWrap, { transform: [{ scale: resetGlow }] }]}>
+          <NeonButton label="SIFIRLA" variant={phase === 'lost' ? 'primary' : 'secondary'} onPress={handleReset} />
+        </Animated.View>
+      </View>
 
       {phase === 'won' ? (
         <Animated.View
@@ -622,11 +732,32 @@ const styles = StyleSheet.create({
     color: COLORS.coral,
   },
   bottom: {
-    alignItems: 'center',
-  },
-  resetButton: {
+    flexDirection: 'row',
+    alignSelf: 'center',
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 420,
+  },
+  hintButton: {
+    width: 120,
+    marginRight: 12,
+  },
+  resetWrap: {
+    flex: 1,
+  },
+  statusNotice: {
+    color: COLORS.roseGold,
+  },
+  floatCombo: {
+    position: 'absolute',
+    left: 0,
+    textAlign: 'center',
+    color: COLORS.projectileCore,
+    fontFamily: FONTS.display,
+    fontWeight: FONTS.displayWeight,
+    fontSize: 64,
+    textShadowColor: COLORS.neonRose,
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 18,
   },
   overlay: {
     position: 'absolute',
