@@ -17,6 +17,10 @@ interface SynapseNodeViewProps {
   /** Shared 0..1 breathing value for idle glow. */
   breath: Animated.Value;
   interactive: boolean;
+  /** Delay (ms) before the node pops in when the board appears. */
+  introDelay: number;
+  /** Shows a pulsing hint ring around the node. */
+  hinted: boolean;
   onPress: (id: string) => void;
 }
 
@@ -55,11 +59,63 @@ function ArrowLayer({ dirs, size, color }: { dirs: Direction[]; size: number; co
   );
 }
 
-function SynapseNodeViewBase({ node, cellSize, exploded, hits, flashCount, breath, interactive, onPress }: SynapseNodeViewProps) {
+function HintRing({ size }: { size: number }) {
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.timing(pulse, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+  const ring = size * 0.9;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.hintRing,
+        {
+          width: ring,
+          height: ring,
+          borderRadius: ring / 2,
+          left: (size - ring) / 2,
+          top: (size - ring) / 2,
+          opacity: pulse.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 1, 0] }),
+          transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.5] }) }],
+        },
+      ]}
+    />
+  );
+}
+
+function SynapseNodeViewBase({
+  node,
+  cellSize,
+  exploded,
+  hits,
+  flashCount,
+  breath,
+  interactive,
+  introDelay,
+  hinted,
+  onPress,
+}: SynapseNodeViewProps) {
+  const appear = useRef(new Animated.Value(0)).current;
   const pop = useRef(new Animated.Value(exploded ? 1 : 0)).current;
   const rotation = useRef(new Animated.Value(node.kind === 'rotator' && hits > 0 ? 1 : 0)).current;
   const flash = useRef(new Animated.Value(0)).current;
   const press = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    const anim = Animated.sequence([
+      Animated.delay(introDelay),
+      Animated.spring(appear, { toValue: 1, useNativeDriver: true, speed: 12, bounciness: 12 }),
+    ]);
+    anim.start();
+    return () => anim.stop();
+    // The intro plays once per mount (the board remounts on reset).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     Animated.timing(pop, {
@@ -94,8 +150,14 @@ function SynapseNodeViewBase({ node, cellSize, exploded, hits, flashCount, breat
   const left = node.col * cellSize;
   const top = node.row * cellSize;
 
-  const nodeOpacity = pop.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
-  const nodeScale = Animated.multiply(press, pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] }));
+  const nodeOpacity = Animated.multiply(
+    appear.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+    pop.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+  );
+  const nodeScale = Animated.multiply(
+    Animated.multiply(press, appear),
+    pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.45] }),
+  );
 
   if (node.kind === 'mirror') {
     const isSlash = node.mirror === '/';
@@ -178,6 +240,7 @@ function SynapseNodeViewBase({ node, cellSize, exploded, hits, flashCount, breat
           <ArrowLayer dirs={node.initialDirs} size={size} color={accent} />
         </Animated.View>
       </Animated.View>
+      {hinted && !exploded ? <HintRing size={size} /> : null}
     </Pressable>
   );
 }
@@ -191,5 +254,14 @@ const styles = StyleSheet.create({
   centered: {
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  hintRing: {
+    position: 'absolute',
+    borderWidth: 3,
+    borderColor: COLORS.neonRose,
+    shadowColor: COLORS.neonRose,
+    shadowOpacity: 1,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 0 },
   },
 });

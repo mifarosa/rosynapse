@@ -246,3 +246,20 @@ export const LEVEL_COUNT = LEVELS.length;
 export function getLevel(index: number): LevelDef {
   return LEVELS[Math.max(0, Math.min(LEVELS.length - 1, index))];
 }
+
+export interface Chapter {
+  title: string;
+  subtitle: string;
+  /** Inclusive range of level ids in this chapter. */
+  from: number;
+  to: number;
+}
+
+/** Level groups shown on the level select screen. */
+export const CHAPTERS: Chapter[] = [
+  { title: 'Temeller', subtitle: 'Okları izle, zinciri başlat', from: 1, to: 4 },
+  { title: 'Aynalar', subtitle: 'Işını köşelerden dolaştır', from: 5, to: 6 },
+  { title: 'Dönen Sinapslar', subtitle: 'İki darbe, yeni bir yön', from: 7, to: 8 },
+  { title: 'Çift Kıvılcım', subtitle: 'İki tetik, bir plan', from: 9, to: 10 },
+  { title: 'Usta Ağlar', subtitle: 'Her şey bir arada', from: 11, to: 15 },
+];
