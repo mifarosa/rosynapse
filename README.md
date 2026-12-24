@@ -20,6 +20,56 @@ npx expo start
 
 Expo Go uygulamasıyla QR kodunu okutun ya da emülatör/simülatör için `a` / `i` tuşuna basın.
 
+Expo Go'da oyun tamamen çalışır ama **reklamlar görünmez** (AdMob'un yerel modülü Expo Go'da yok). Reklamları denemek için bir geliştirme derlemesi gerekir:
+
+```bash
+eas build --platform ios --profile development
+```
+
+## Reklamlar (iOS / Android)
+
+`react-native-google-mobile-ads` (AdMob) kullanılır. Reklamlar oyunu bölmez:
+
+| Yerleşim | Ne zaman |
+| --- | --- |
+| Ödüllü reklam | Oyuncu **İPUCU ▶**'ya basarsa; izlerse ilk doğru hamle parlar |
+| Geçiş reklamı | 4. bölümden sonra, en fazla her 3 bölümde bir ve en az 2 dakika arayla, yalnızca **SONRAKİ**'ye basınca |
+| Banner | Sadece bölüm seçme ekranının altında; oyun ekranında hiç yok |
+
+Açılışta önce Google'ın onay formu (GDPR/UMP), sonra iOS'ta Apple'ın izleme izni (ATT) sorulur. Gerekiyorsa ana menüde **GİZLİLİK TERCİHLERİ** bağlantısı çıkar.
+
+**Yayına almadan önce gerçek kimlikleri girin.** Şu an Google'ın resmi test kimlikleri kullanılıyor:
+
+1. https://apps.admob.com adresinde iOS ve Android için iki uygulama oluşturun.
+2. Uygulama kimliklerini (`ca-app-pub-…~…`) `app.json` içinde `react-native-google-mobile-ads` eklentisinin `iosAppId` / `androidAppId` alanlarına yazın.
+3. Banner, geçiş ve ödüllü reklam birimi kimliklerini (`ca-app-pub-…/…`) `src/ads/adConfig.ts` dosyasına yazın. Geliştirme derlemelerinde (`__DEV__`) her zaman test reklamları gösterilir.
+4. AdMob'da "Privacy & messaging" altından GDPR mesajını yayınlayın.
+5. App Store Connect'teki gizlilik etiketlerinde (App Privacy) reklam amaçlı "Identifiers / Device ID", "Usage Data" ve "Diagnostics" verilerini beyan edin. Google Play'de de Data safety formunu doldurun.
+
+## PWA (reklamsız web sürümü)
+
+Web derlemesi `src/ads/index.tsx` dosyasını kullanır; bu dosyada hiç reklam kodu yoktur. Paket, AdMob kütüphanesini içermez.
+
+```bash
+npm run build:pwa
+```
+
+Bu komut `dist-pwa/` klasörünü üretir:
+
+- `index.html`, oyun paketi (`app/`) ve ikonlar (`icons/`)
+- `manifest.webmanifest`: ana ekrana eklenince tam ekran, dikey, RoSynapse ikonuyla açılır
+- `sw.js`: tüm dosyaları önbelleğe alan servis çalışanı, böylece oyun çevrimdışı da açılır
+
+Tüm yollar görelidir. `dist-pwa/` **içeriğini** sitenizin herhangi bir klasörüne yükleyin (örneğin `https://siteniz.com/rosynapse/`). Kurulum ve çevrimdışı çalışma için site **HTTPS** olmalıdır. Her yeni derlemede önbellek sürümü değişir; oyuncular bir sonraki açılışta güncel sürümü alır.
+
+Yerelde denemek için:
+
+```bash
+npx serve dist-pwa
+```
+
+Geliştirme sırasında `npm run web` ile tarayıcıda canlı çalıştırabilirsiniz.
+
 ## TestFlight'a yükleme
 
 Derleme Expo'nun bulut sunucularında (EAS) yapılır, Mac gerekmez. Gerekenler:
@@ -81,6 +131,12 @@ src/components/             logo, düğümler, efektler, butonlar, arka plan
 src/utils/sound.ts          bellek içi WAV üretimi + expo-audio
 src/utils/haptics.ts        artan şiddetli titreşimler
 src/utils/storage.ts        AsyncStorage ile ilerleme ve ayar kaydı
+src/utils/layout.ts         masaüstü tarayıcıda telefon genişliğinde sahne
+src/ads/index.native.tsx    AdMob: onay, ATT, banner, geçiş ve ödüllü reklam
+src/ads/index.tsx           web için reklamsız boş uygulama
+src/ads/adConfig.ts         reklam birimi kimlikleri ve sıklık ayarları
+web/icons/                  PWA ikonları
+scripts/build-pwa.mjs       reklamsız PWA derleme betiği
 scripts/verify-levels.ts    bölüm doğrulama betiği
 ```
 
