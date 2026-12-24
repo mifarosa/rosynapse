@@ -18,8 +18,9 @@ export type MirrorType = '/' | '\\';
  * emitter  - directional synapse (single, double or 4-way arrows). Explodes when triggered.
  * rotator  - rotating synapse. First beam hit rotates it 90deg clockwise, second hit detonates it.
  * mirror   - deflector. Reflects beams by 90deg, never needs to explode.
+ * prism    - splitter. Splits a beam into the two directions perpendicular to it, never needs to explode.
  */
-export type NodeKind = 'emitter' | 'rotator' | 'mirror';
+export type NodeKind = 'emitter' | 'rotator' | 'mirror' | 'prism';
 
 export interface GridPos {
   row: number;
@@ -31,11 +32,11 @@ export interface SynapseNode {
   kind: NodeKind;
   row: number;
   col: number;
-  /** Current arrow directions (sorted ascending). Empty for mirrors. */
+  /** Current arrow directions (sorted ascending). Empty for mirrors and prisms. */
   dirs: Direction[];
-  /** Arrow directions at level start, used to animate rotations. Empty for mirrors. */
+  /** Arrow directions at level start, used to animate rotations. Empty for mirrors and prisms. */
   initialDirs: Direction[];
-  /** Mirror orientation, or null for synapses. */
+  /** Mirror orientation, or null for every other kind. */
   mirror: MirrorType | null;
   /** Number of beam hits received so far (only meaningful for rotators). */
   hits: number;
@@ -69,25 +70,42 @@ export interface LevelDef {
    *   +            4-way emitter (same as `^>v<`)
    *   r + arrows   rotating synapse, e.g. `r>`, `r^v`
    *   /  \         mirrors
+   *   *            prism (beam splitter)
    */
   layout: string;
   /** A verified optimal solution (sequence of [row, col] taps). Checked by scripts/verify-levels.ts. */
   solution: [number, number][];
 }
 
-export type BeamOutcome = 'hit' | 'exit' | 'loop';
+/**
+ * hit   - absorbed by a live synapse (`targetId`).
+ * exit  - left the grid.
+ * loop  - reached a (cell, direction) state that this beam, or another branch of it, already passed.
+ * split - reached a prism (`targetId`); two child segments continue from the prism cell.
+ */
+export type BeamOutcome = 'hit' | 'exit' | 'loop' | 'split';
 
+/**
+ * One straight-or-mirrored segment of a beam. A beam without prisms is a single
+ * segment; every prism it meets ends the segment and starts two child segments.
+ */
 export interface BeamTrace {
+  /** The synapse that fired the beam (shared by all segments of a split beam). */
   sourceId: string;
   /**
-   * Grid-space polyline: the source cell, every mirror cell where the beam turns,
-   * and the end cell. For `exit` outcomes the end cell lies just outside the grid.
+   * Grid-space polyline: the start cell (source or prism), every mirror cell where the beam
+   * turns, and the end cell. For `exit` outcomes the end cell lies just outside the grid.
    */
   path: GridPos[];
-  /** Mirrors in the order the beam touches them. */
+  /** Mirrors in the order the segment touches them. */
   mirrorIds: string[];
   outcome: BeamOutcome;
+  /** Hit synapse for `hit`, prism for `split`, otherwise null. */
   targetId: string | null;
+  /** Distance in cells the beam travelled before this segment starts (0 for the first segment). */
+  startDistance: number;
+  /** Longest distance in cells reached by any segment of the same beam; used to time animations. */
+  treeDistance: number;
 }
 
 export interface RotationEvent {

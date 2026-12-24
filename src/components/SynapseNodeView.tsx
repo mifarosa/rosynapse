@@ -184,6 +184,33 @@ function SynapseNodeViewBase({
     );
   }
 
+  if (node.kind === 'prism') {
+    const c = size / 2;
+    const r = size * 0.3;
+    const diamond = `${c},${c - r} ${c + r},${c} ${c},${c + r} ${c - r},${c}`;
+    const inner = r * 0.45;
+    // Like mirrors, prisms are passive and only shatter in the finale.
+    return (
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.cell, { left, top, width: size, height: size, opacity: nodeOpacity, transform: [{ scale: nodeScale }] }]}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, styles.centered, { opacity: flash }]}>
+          <Glow size={size * 1.25} color={COLORS.prism} intensity={0.8} />
+        </Animated.View>
+        <Svg width={size} height={size}>
+          <Polygon points={diamond} fill={COLORS.prismDim} fillOpacity={0.35} stroke={COLORS.prism} strokeOpacity={0.3} strokeWidth={size * 0.12} strokeLinejoin="round" />
+          <Polygon points={diamond} fill="none" stroke={COLORS.prism} strokeWidth={size * 0.05} strokeLinejoin="round" />
+          {/* Facets hint at the split: the two diagonals of the gem. */}
+          <Line x1={c - r} y1={c} x2={c + r} y2={c} stroke={COLORS.prism} strokeOpacity={0.45} strokeWidth={size * 0.018} />
+          <Line x1={c} y1={c - r} x2={c} y2={c + r} stroke={COLORS.prism} strokeOpacity={0.45} strokeWidth={size * 0.018} />
+          <Polygon points={`${c},${c - inner} ${c + inner},${c} ${c},${c + inner} ${c - inner},${c}`} fill={COLORS.prism} />
+          <Circle cx={c} cy={c} r={size * 0.035} fill={COLORS.projectileCore} />
+        </Svg>
+      </Animated.View>
+    );
+  }
+
   const isRotator = node.kind === 'rotator';
   const isQuad = node.initialDirs.length === 4;
   const accent = isRotator ? COLORS.coral : COLORS.neonRose;

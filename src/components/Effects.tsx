@@ -17,13 +17,15 @@ interface BeamFxProps {
   id: number;
   points: PixelPoint[];
   thickness: number;
+  /** Time the head needs to reach the last point. Shorter for prism branches. */
+  travelMs?: number;
   onDone: (id: number) => void;
 }
 
 /** Fraction of the animation spent travelling; the rest fades the trail out. */
 const TRAVEL_PORTION = 0.62;
 
-function BeamFxBase({ id, points, thickness, onDone }: BeamFxProps) {
+function BeamFxBase({ id, points, thickness, travelMs = BEAM_TRAVEL_MS, onDone }: BeamFxProps) {
   const progress = useRef(new Animated.Value(0)).current;
 
   const geometry = useMemo(() => {
@@ -53,13 +55,13 @@ function BeamFxBase({ id, points, thickness, onDone }: BeamFxProps) {
   useEffect(() => {
     const animation = Animated.timing(progress, {
       toValue: 1,
-      duration: BEAM_TRAVEL_MS / TRAVEL_PORTION,
+      duration: travelMs / TRAVEL_PORTION,
       easing: Easing.linear,
       useNativeDriver: true,
     });
     animation.start(() => onDone(id));
     return () => animation.stop();
-  }, [id, onDone, progress]);
+  }, [id, onDone, progress, travelMs]);
 
   if (points.length < 2) {
     return null;

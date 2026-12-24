@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "verify-levels": "tsx scripts/verify-levels.ts",
     "web": "expo start --web",
-    "build:pwa": "node scripts/build-pwa.mjs"
+    "build:pwa": "node scripts/build-pwa.mjs",
+    "test": "node --import tsx --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",
@@ -25,14 +26,15 @@
     "expo-system-ui": "~58.0.7",
     "expo-tracking-transparency": "~58.1.0",
     "react": "19.3.0",
-    "react-dom": "^19.3.0",
+    "react-dom": "19.3.0",
     "react-native": "0.88.1",
-    "react-native-google-mobile-ads": "^17.6.1",
+    "react-native-google-mobile-ads": "17.6.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-svg": "15.16.0",
-    "react-native-web": "^0.21.4"
+    "react-native-web": "~0.21.4"
   },
   "devDependencies": {
+    "@types/node": "~22.15.0",
     "@types/react": "~19.3.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3"

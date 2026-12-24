@@ -13,6 +13,9 @@ export const COLORS = {
   roseGoldDim: '#9C6A67',
   coral: '#FF6B6B',
   coralDim: '#8E3A3A',
+  /** Cool lilac accent reserved for prisms so they read apart from the warm synapses. */
+  prism: '#C9A3FF',
+  prismDim: '#5E4A80',
   text: '#FCEBEE',
   textMuted: '#A88E95',
   textFaint: '#6B5560',
