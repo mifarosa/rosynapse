@@ -21,7 +21,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-     build-and-submit:
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run verify-levels
+
+  build-and-submit:
     needs: checks
     runs-on: macos-15
     timeout-minutes: 90
@@ -44,17 +49,19 @@ jobs:
             exit 1
           fi
       - name: Select the newest Xcode
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
       # Builds on this runner with the signing credentials kept on EAS.
-      - run: eas build --platform ios --profile production --local --non-interactive --output ${{ runner.temp }}/RoSynapse.ipa
+      - run: eas build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/RoSynapse.ipa"
       - uses: actions/upload-artifact@v4
         with:
           name: RoSynapse-ipa
           path: ${{ runner.temp }}/RoSynapse.ipa
           retention-days: 7
-      - run: eas submit --platform ios --profile production --path ${{ runner.temp }}/RoSynapse.ipa --non-interactive
+      - run: eas submit --platform ios --profile production --path "$RUNNER_TEMP/RoSynapse.ipa" --non-interactive
