@@ -8,9 +8,9 @@
  */
 export const AD_UNITS: Record<'ios' | 'android', { banner: string | null; interstitial: string | null; rewarded: string | null }> = {
   ios: {
-    banner: null,
-    interstitial: null,
-    rewarded: null,
+    banner: 'ca-app-pub-3644579635384474/7547116128',
+    interstitial: 'ca-app-pub-3644579635384474/5387856647',
+    rewarded: 'ca-app-pub-3644579635384474/4917083355',
   },
   android: {
     banner: null,
