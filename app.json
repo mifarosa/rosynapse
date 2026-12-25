@@ -45,7 +45,7 @@
         "react-native-google-mobile-ads",
         {
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "iosAppId": "ca-app-pub-3644579635384474~3516225989",
           "delayAppMeasurementInit": true,
           "userTrackingUsageDescription": "Bu tanımlayıcı, RoSynapse'i ücretsiz tutan reklamları sana daha uygun hale getirmek için kullanılır.",
           "skAdNetworkItems": [
