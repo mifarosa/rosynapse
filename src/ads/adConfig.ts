@@ -13,9 +13,9 @@ export const AD_UNITS: Record<'ios' | 'android', { banner: string | null; inters
     rewarded: 'ca-app-pub-3644579635384474/4917083355',
   },
   android: {
-    banner: null,
-    interstitial: null,
-    rewarded: null,
+    banner: 'ca-app-pub-3644579635384474/1689293947',
+    interstitial: 'ca-app-pub-3644579635384474/8018577777',
+    rewarded: 'ca-app-pub-3644579635384474/9378926758',
   },
 };
 
