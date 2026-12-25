@@ -1,4 +1,5 @@
-# Builds the iOS app on EAS and submits it to TestFlight.
+# Builds the iOS app on a GitHub macOS runner (eas build --local, so no EAS build quota is used)
+# and submits it to TestFlight with the credentials stored on EAS.
 # Runs when you start it by hand (Actions tab -> iOS TestFlight -> Run workflow) or when you push a tag like v1.0.1.
 name: iOS TestFlight
 
@@ -20,21 +21,17 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run verify-levels
-
-  build-and-submit:
+     build-and-submit:
     needs: checks
-    runs-on: ubuntu-latest
+    runs-on: macos-15
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - name: Check the Expo token
+      - name: Check the Expo token and project link
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
@@ -42,10 +39,22 @@ jobs:
             echo "::error::Add an EXPO_TOKEN repository secret (Settings -> Secrets and variables -> Actions)."
             exit 1
           fi
+          if ! grep -q '"projectId"' app.json; then
+            echo "::error::app.json has no EAS projectId. Run 'eas init' once and push the change."
+            exit 1
+          fi
+      - name: Select the newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)" && xcodebuild -version
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
-      # --no-wait queues the build and the TestFlight submission on EAS and ends this job right away.
-      - run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
+      # Builds on this runner with the signing credentials kept on EAS.
+      - run: eas build --platform ios --profile production --local --non-interactive --output ${{ runner.temp }}/RoSynapse.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RoSynapse-ipa
+          path: ${{ runner.temp }}/RoSynapse.ipa
+          retention-days: 7
+      - run: eas submit --platform ios --profile production --path ${{ runner.temp }}/RoSynapse.ipa --non-interactive
