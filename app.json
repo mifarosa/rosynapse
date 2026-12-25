@@ -21,7 +21,11 @@
         "foregroundImage": "./assets/splash-icon.png",
         "backgroundColor": "#0B090C"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "com.google.android.gms.permission.AD_ID"
+      ]
     },
     "plugins": [
       [
@@ -59,6 +63,12 @@
           "userTrackingPermission": "Bu tanımlayıcı, RoSynapse'i ücretsiz tutan reklamları sana daha uygun hale getirmek için kullanılır."
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "a2af5af4-1d33-45ff-8bf4-d3728f5d9a54"
+      }
+    },
+    "owner": "mifarosacom"
   }
 }
